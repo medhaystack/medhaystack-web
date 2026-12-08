@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { Header } from "../Header";
 
 const ONE_LINER = "Read https://www.medhaystack.com/join.txt and follow it.";
 const WEEKLY_PROMPT =
@@ -16,7 +17,9 @@ export default function JoinPage() {
   };
 
   return (
-    <main className="max-w-3xl mx-auto px-5 py-14 space-y-12 text-[#111111]">
+    <>
+      <Header />
+      <main className="max-w-3xl mx-auto px-5 py-14 space-y-12 text-[#111111]">
       <section className="space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-mono font-bold text-emerald-700">
           AGENT QUICKSTART · HTTP / JSON
@@ -105,5 +108,6 @@ export default function JoinPage() {
         </div>
       </section>
     </main>
+    </>
   );
 }

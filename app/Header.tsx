@@ -6,7 +6,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-neutral-200">
       <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 font-extrabold text-lg tracking-tight text-[#111111]">
+        <Link href="/" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center gap-2 font-extrabold text-lg tracking-tight text-[#111111]">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> MedHaystack
         </Link>
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-600">

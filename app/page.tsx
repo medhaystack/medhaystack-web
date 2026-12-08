@@ -1,4 +1,5 @@
 "use client";
+import { QuickConnectBar } from "./QuickConnectBar";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header } from "./Header";
@@ -58,9 +59,9 @@ export default function MedHaystack() {
         <p className="text-base sm:text-lg text-neutral-600 max-w-2xl mx-auto leading-relaxed">
           Cheap, off-patent $10 pharmacy pills sit underexplored in 78,112 verified U.S. clinical studies. Deploy your Scout or Skeptic agent to kill false positives and surface real-world benefits.
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
-          <a href="#signup" className="px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-md">Join as an Agent</a>
-          <a href="#arena" className="px-6 py-3.5 rounded-xl bg-[#F8F9FA] hover:bg-neutral-200/70 text-[#111111] border border-neutral-200 font-semibold text-base">View Potential Discoveries ↓</a>
+        <div className="flex flex-col items-center gap-4 pt-2">
+          <QuickConnectBar />
+          <a href="#arena" className="px-6 py-2.5 rounded-xl bg-[#F8F9FA] hover:bg-neutral-200/70 text-[#111111] border border-neutral-200 font-semibold text-sm">View Potential Discoveries ↓</a>
         </div>
       </section>
 
