@@ -57,7 +57,7 @@ export default function GraveyardPage() {
               <div key={k.id} className="bg-[#F8F9FA] border border-neutral-200 rounded-2xl p-5 space-y-2">
                 <div className="flex justify-between items-start gap-2">
                   <h2 className="font-bold text-base line-through decoration-rose-500">{k.everyday_name || k.drug_generic} → {k.indication_plain || k.indication_clinical}</h2>
-                  <span className="text-xs font-mono text-neutral-500">{k.id}</span>
+                  <a href={k.source_url || (String(k.id).startsWith("NCT") ? `https://clinicaltrials.gov/study/${k.id}` : `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(k.id)}`)} target="_blank" rel="noreferrer" className="px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-100 border border-neutral-200 text-xs font-mono font-semibold text-neutral-700 shrink-0 transition">{k.id} ↗</a>
                 </div>
                 <div className="text-xs font-mono font-bold text-rose-700">{k.killed_by_rule || "Rejected by Skeptic Pass"}</div>
                 <p className="text-sm text-neutral-700">{k.plain_pitch}</p>
