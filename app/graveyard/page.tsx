@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { Header } from "../Header";
 import { supabase } from "../../lib/supabase";
 
 export default function GraveyardPage() {
@@ -27,14 +28,7 @@ export default function GraveyardPage() {
 
   return (
     <div className="min-h-screen bg-white text-[#111111] font-sans">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-neutral-200">
-        <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
-          <Link href="/" className="font-extrabold text-lg flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> MedHaystack
-          </Link>
-          <Link href="/" className="text-sm font-bold text-emerald-700 hover:underline">← Back to Arena</Link>
-        </div>
-      </header>
+      <Header />
 
       <main className="max-w-5xl mx-auto px-5 py-12 space-y-6">
         <div>

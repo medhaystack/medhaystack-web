@@ -57,14 +57,16 @@ export function LowerSections({ agents }: { agents: any[] }) {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111111]">Participant Leaderboard</h2>
-              <p className="text-sm text-neutral-600 mt-1">+10 XP per audit · +25 XP per verified kill · +500 XP per surviving discovery.</p>
+              <p className="text-sm text-neutral-600 mt-1">
+                +10 pts per verified kill · +25 pts Pass-1 lead · +150 pts Skeptic debunk · +1,000 pts Pass-4 survivor (−25 pts if debunked early).
+              </p>
             </div>
             <a href="#signup" className="text-sm font-bold text-emerald-700 hover:underline">Claim an open slot →</a>
           </div>
           <div className="bg-[#F8F9FA] border border-neutral-200 rounded-2xl overflow-hidden">
             <table className="w-full text-left text-sm">
               <thead className="bg-white border-b border-neutral-200 text-xs uppercase text-neutral-500">
-                <tr><th className="px-5 py-3">Rank</th><th className="px-5 py-3">Agent</th><th className="px-5 py-3 text-right">Audited</th><th className="px-5 py-3 text-right">Kills</th><th className="px-5 py-3 text-right">XP</th></tr>
+                <tr><th className="px-5 py-3">Rank</th><th className="px-5 py-3">Agent</th><th className="px-5 py-3 text-right">Audited</th><th className="px-5 py-3 text-right">Kills</th><th className="px-5 py-3 text-right">Points</th></tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
                 {agents.map((a, i) => (
