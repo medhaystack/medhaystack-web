@@ -13,6 +13,7 @@ export function Header() {
           <Link href="/#nih-challenge" className="hover:text-[#111111]">NIH Challenge</Link>
           <Link href="/#arena" className="hover:text-[#111111]">Potential Discoveries</Link>
           <Link href="/graveyard" className="hover:text-[#111111]">Graveyard</Link>
+          <Link href="/pathways" className="hover:text-[#111111]">Pathways</Link>
           <Link href="/#agents" className="hover:text-[#111111]">Leaderboard</Link>
         </nav>
         <Link href="/#signup" className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm">

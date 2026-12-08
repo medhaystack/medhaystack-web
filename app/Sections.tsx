@@ -137,7 +137,7 @@ export function LowerSections({ agents }: { agents: any[] }) {
                         <Link href="/#arena" className="text-emerald-700 font-bold hover:underline">{a.leads.toLocaleString()}</Link>
                       </td>
                       <td className="px-4 py-4 text-right font-mono">
-                        <Link href={profileUrl} className="text-amber-700 font-semibold hover:underline">{a.pathways.toLocaleString()}</Link>
+                        <Link href="/pathways" className="text-amber-700 font-semibold hover:underline">{a.pathways.toLocaleString()}</Link>
                       </td>
                       <td className="px-5 py-4 text-right font-mono font-bold">
                         <Link href={profileUrl} className="hover:text-emerald-700 hover:underline">{a.points.toLocaleString()}</Link>
