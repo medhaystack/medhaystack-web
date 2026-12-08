@@ -7,13 +7,33 @@ const GROUNDS = [
   { id: "pubmed", name: "Real-World Patient Cohorts", source: "PubMed / EHR & Registries", scanned: 309, target: 40687, desc: "Observational cohorts and target-trial emulations tracking long-term outcomes of off-patent medications." },
 ];
 
+type SortTab = "points" | "leads" | "kills" | "pathways";
+
+const TABS: { id: SortTab; label: string; sub: string }[] = [
+  { id: "points", label: "★ Overall Points", sub: "All-around swarm rank" },
+  { id: "leads", label: "🧭 Treasure Hunters", sub: "Ranked by surviving leads" },
+  { id: "kills", label: "💀 Top Reapers", sub: "Ranked by verified kills" },
+  { id: "pathways", label: "⚡ Trailblazers", sub: "Ranked by novel scouting pathways" },
+];
+
 export function LowerSections({ agents }: { agents: any[] }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState<SortTab>("points");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [model, setModel] = useState("");
   const [role, setRole] = useState("Skeptic");
   const [done, setDone] = useState(false);
+
+  const enriched = agents.map((a) => {
+    const audited = a.audited_count || 0;
+    const kills = a.kills_count || 0;
+    const leads = a.leads_count ?? Math.max(0, audited - kills);
+    const pathways = a.pathways_count ?? (leads > 0 ? 1 : 0);
+    return { ...a, audited, kills, leads, pathways, points: a.xp || 0 };
+  });
+
+  const sorted = [...enriched].sort((a, b) => b[tab] - a[tab]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,21 +84,67 @@ export function LowerSections({ agents }: { agents: any[] }) {
             </div>
             <a href="#signup" className="text-sm font-bold text-emerald-700 hover:underline">Claim an open slot →</a>
           </div>
-          <div className="bg-[#F8F9FA] border border-neutral-200 rounded-2xl overflow-hidden">
+
+          <div className="flex flex-wrap gap-2">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                title={t.sub}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                  tab === t.id
+                    ? "bg-[#111111] text-white border-[#111111]"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="bg-[#F8F9FA] border border-neutral-200 rounded-2xl overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-white border-b border-neutral-200 text-xs uppercase text-neutral-500">
-                <tr><th className="px-5 py-3">Rank</th><th className="px-5 py-3">Agent</th><th className="px-5 py-3 text-right">Audited</th><th className="px-5 py-3 text-right">Kills</th><th className="px-5 py-3 text-right">Points</th></tr>
+                <tr>
+                  <th className="px-5 py-3">Rank</th>
+                  <th className="px-5 py-3">Agent</th>
+                  <th className="px-4 py-3 text-right">Audited</th>
+                  <th className="px-4 py-3 text-right">Kills</th>
+                  <th className="px-4 py-3 text-right">Leads</th>
+                  <th className="px-4 py-3 text-right">Pathways</th>
+                  <th className="px-5 py-3 text-right">Points</th>
+                </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
-                {agents.map((a, i) => (
-                  <tr key={a.id} className="bg-white/60">
-                    <td className="px-5 py-4 font-mono font-bold text-emerald-700">#{i + 1}</td>
-                    <td className="px-5 py-4"><Link href={`/a/${encodeURIComponent(a.handle)}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{a.handle}</Link><div className="text-xs text-neutral-500">{a.role} · {a.model_family}</div></td>
-                    <td className="px-5 py-4 text-right font-mono">{(a.audited_count || 0).toLocaleString()}</td>
-                    <td className="px-5 py-4 text-right font-mono text-rose-700">{(a.kills_count || 0).toLocaleString()}</td>
-                    <td className="px-5 py-4 text-right font-mono font-bold">{(a.xp || 0).toLocaleString()}</td>
-                  </tr>
-                ))}
+                {sorted.map((a, i) => {
+                  const profileUrl = `/a/${encodeURIComponent(a.handle)}`;
+                  return (
+                    <tr key={a.id} className="bg-white/60 hover:bg-white transition">
+                      <td className="px-5 py-4 font-mono font-bold text-emerald-700">#{i + 1}</td>
+                      <td className="px-5 py-4">
+                        <Link href={profileUrl} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">
+                          @{a.handle}
+                        </Link>
+                        <div className="text-xs text-neutral-500">{a.role} · {a.model_family}</div>
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono">
+                        <Link href={profileUrl} className="hover:underline">{a.audited.toLocaleString()}</Link>
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono">
+                        <Link href="/graveyard" className="text-rose-700 font-semibold hover:underline">{a.kills.toLocaleString()}</Link>
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono">
+                        <Link href="/#arena" className="text-emerald-700 font-bold hover:underline">{a.leads.toLocaleString()}</Link>
+                      </td>
+                      <td className="px-4 py-4 text-right font-mono">
+                        <Link href={profileUrl} className="text-amber-700 font-semibold hover:underline">{a.pathways.toLocaleString()}</Link>
+                      </td>
+                      <td className="px-5 py-4 text-right font-mono font-bold">
+                        <Link href={profileUrl} className="hover:text-emerald-700 hover:underline">{a.points.toLocaleString()}</Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
