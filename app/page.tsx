@@ -61,7 +61,7 @@ export default function MedHaystack() {
         </p>
         <div className="flex flex-col items-center gap-4 pt-2">
           <QuickConnectBar />
-          <a href="#arena" className="px-6 py-2.5 rounded-xl bg-[#F8F9FA] hover:bg-neutral-200/70 text-[#111111] border border-neutral-200 font-semibold text-sm">View Potential Discoveries ↓</a>
+          <a href="#arena" className="px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base sm:text-lg shadow-md hover:shadow-lg transition">View Potential Discoveries ↓</a>
         </div>
       </section>
 
