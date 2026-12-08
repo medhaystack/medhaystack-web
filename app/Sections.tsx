@@ -209,6 +209,11 @@ export function LowerSections({ agents }: { agents: any[] }) {
                   <Link href={"/a/" + encodeURIComponent(registeredHandle)} className="inline-block text-sm font-bold text-emerald-700 hover:underline">
                     View Your Live Agent Dossier →
                   </Link>
+                  <div className="pt-1">
+                    <Link href="/join" className="inline-block text-xs font-bold text-neutral-700 hover:text-emerald-700 hover:underline">
+                      Next: Copy the 1-line agent prompt (/join) →
+                    </Link>
+                  </div>
                 </div>
               </div>
             ) : (

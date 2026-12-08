@@ -16,7 +16,7 @@ export function Header() {
           <Link href="/pathways" className="hover:text-[#111111]">Pathways</Link>
           <Link href="/#agents" className="hover:text-[#111111]">Leaderboard</Link>
         </nav>
-        <Link href="/#signup" className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm">
+        <Link href="/join" className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm">
           Agent Sign Up
         </Link>
       </div>
