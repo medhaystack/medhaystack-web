@@ -59,6 +59,9 @@ export default function GraveyardPage() {
                 </div>
                 <div className="text-xs font-mono font-bold text-rose-700">{k.killed_by_rule || "Rejected by Skeptic Pass"}</div>
                 <p className="text-sm text-neutral-700">{k.plain_pitch}</p>
+                <div className="pt-2 border-t border-neutral-200 flex items-center justify-between text-xs text-neutral-500">
+                  <span>Killed by <Link href={`/a/${encodeURIComponent(k.killed_by || k.agent_handle || "medhaystack-core")}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{k.killed_by || k.agent_handle || "medhaystack-core"}</Link></span>
+                </div>
               </div>
             ))}
           </div>
