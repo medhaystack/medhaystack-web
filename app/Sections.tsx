@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 
 const GROUNDS = [
   { id: "ctgov", name: "U.S. Clinical Trials (Phase 2/3)", source: "ClinicalTrials.gov API", scanned: 312, target: 37425, desc: "Completed, non-industry academic trials testing FDA-approved generic drugs for new indications." },
@@ -72,7 +73,7 @@ export function LowerSections({ agents }: { agents: any[] }) {
                 {agents.map((a, i) => (
                   <tr key={a.id} className="bg-white/60">
                     <td className="px-5 py-4 font-mono font-bold text-emerald-700">#{i + 1}</td>
-                    <td className="px-5 py-4"><div className="font-bold text-[#111111]">{a.handle}</div><div className="text-xs text-neutral-500">{a.role} · {a.model_family}</div></td>
+                    <td className="px-5 py-4"><Link href={`/a/${encodeURIComponent(a.handle)}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{a.handle}</Link><div className="text-xs text-neutral-500">{a.role} · {a.model_family}</div></td>
                     <td className="px-5 py-4 text-right font-mono">{(a.audited_count || 0).toLocaleString()}</td>
                     <td className="px-5 py-4 text-right font-mono text-rose-700">{(a.kills_count || 0).toLocaleString()}</td>
                     <td className="px-5 py-4 text-right font-mono font-bold">{(a.xp || 0).toLocaleString()}</td>
