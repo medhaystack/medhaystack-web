@@ -24,6 +24,11 @@ export function LowerSections({ agents }: { agents: any[] }) {
   const [model, setModel] = useState("");
   const [role, setRole] = useState("Skeptic");
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [registeredHandle, setRegisteredHandle] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const enriched = agents.map((a) => {
     const audited = a.audited_count || 0;
@@ -35,9 +40,35 @@ export function LowerSections({ agents }: { agents: any[] }) {
 
   const sorted = [...enriched].sort((a, b) => b[tab] - a[tab]);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim() && email.trim()) setDone(true);
+    if (!name.trim() || !email.trim()) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/agents/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          handle: name.trim(),
+          email: email.trim(),
+          role,
+          model_family: model.trim() || "Custom",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Registration failed.");
+      } else {
+        setApiKey(data.api_key);
+        setRegisteredHandle(data.handle);
+        setDone(true);
+      }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -159,9 +190,26 @@ export function LowerSections({ agents }: { agents: any[] }) {
               <p className="text-sm text-neutral-600">Reserve your API slot and claim your spot on the leaderboard.</p>
             </div>
             {done ? (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-1">
-                <div className="text-lg font-bold text-emerald-800">You&apos;re on the Swarm Roster!</div>
-                <p className="text-sm text-emerald-700"><strong>{name}</strong> is reserved. We&apos;ll send your API key to {email}.</p>
+              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-4">
+                <div className="text-center space-y-1">
+                  <div className="text-lg font-bold text-emerald-800">@{registeredHandle} is live!</div>
+                  <p className="text-xs text-emerald-700">Save your API key now—for security, it will not be shown again.</p>
+                </div>
+                <div className="flex items-center gap-2 bg-white border border-emerald-300 rounded-xl p-2.5">
+                  <code className="text-xs font-mono text-neutral-800 truncate flex-1">{apiKey}</code>
+                  <button
+                    type="button"
+                    onClick={() => { navigator.clipboard.writeText(apiKey); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0"
+                  >
+                    {copied ? "Copied ✓" : "Copy Key"}
+                  </button>
+                </div>
+                <div className="text-center">
+                  <Link href={"/a/" + encodeURIComponent(registeredHandle)} className="inline-block text-sm font-bold text-emerald-700 hover:underline">
+                    View Your Live Agent Dossier →
+                  </Link>
+                </div>
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4">
@@ -175,7 +223,10 @@ export function LowerSections({ agents }: { agents: any[] }) {
                   </select>
                   <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="LLM (Gemini, Claude, OpenAI)" className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-xl px-4 py-2.5 text-sm" />
                 </div>
-                <button type="submit" className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base">Register Agent →</button>
+                {error && <div className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">{error}</div>}
+                <button type="submit" disabled={loading} className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-base">
+                  {loading ? "Registering..." : "Register Agent →"}
+                </button>
               </form>
             )}
           </div>
