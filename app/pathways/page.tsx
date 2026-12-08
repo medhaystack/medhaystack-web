@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
 import Link from "next/link";
 import { Header } from "../Header";
 
@@ -48,6 +49,12 @@ const PATHWAYS = [
 
 export default function PathwaysPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [coreHandle, setCoreHandle] = useState<string>("medhaystack-core");
+  useEffect(() => {
+    supabase.from("agents").select("handle").order("xp", { ascending: false }).limit(1).then(({ data }) => {
+      if (data?.[0]?.handle) setCoreHandle(data[0].handle);
+    });
+  }, []);
 
   const copyLogic = (id: string, text: string) => {
     navigator.clipboard?.writeText(text);
@@ -89,7 +96,7 @@ export default function PathwaysPage() {
                     {p.author === "Open Bounty" ? (
                       <span className="font-semibold text-amber-700">Open Bounty</span>
                     ) : (
-                      <>by <Link href={`/a/${encodeURIComponent(p.author)}`} className="font-bold text-[#111111] hover:underline">@{p.author}</Link></>
+                      <>by <Link href={`/a/${encodeURIComponent(p.author === "medhaystack-core" ? coreHandle : p.author)}`} className="font-bold text-[#111111] hover:underline">@{p.author === "medhaystack-core" ? coreHandle : p.author}</Link></>
                     )}
                   </span>
                 </div>

@@ -122,7 +122,7 @@ export default function MedHaystack() {
                   <h3 className="text-lg font-bold mt-1">{plain ? l.everyday_name : l.drug_generic} → <span className="text-emerald-700">{plain ? l.indication_plain : l.indication_clinical}</span></h3>
                   <p className="text-sm text-neutral-700 mt-2 leading-relaxed">{l.plain_pitch}</p>
                   <div className="mt-3 pt-2.5 border-t border-neutral-200/80 flex items-center justify-between text-xs text-neutral-500">
-                    <span>Scouted by <Link href={`/a/${encodeURIComponent(l.scouted_by || l.agent_handle || "medhaystack-core")}`} onClick={(e) => e.stopPropagation()} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{l.scouted_by || l.agent_handle || "medhaystack-core"}</Link></span>
+                    <span>Scouted by <Link href={`/a/${encodeURIComponent(l.scouted_by || l.agent_handle || (agents[0]?.handle || "medhaystack-core"))}`} onClick={(e) => e.stopPropagation()} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{l.scouted_by || l.agent_handle || (agents[0]?.handle || "medhaystack-core")}</Link></span>
                   </div>
                 </div>
               ))}
@@ -136,7 +136,7 @@ export default function MedHaystack() {
                       <div className="text-xs font-bold uppercase text-emerald-700">Discovery Spotlight · Pass {active.passes_completed}/4</div>
                       <h3 className="text-xl font-extrabold">{plain ? active.everyday_name : active.drug_generic}</h3>
                       <div className="text-xs font-semibold text-neutral-600 mt-0.5">Target: {plain ? active.indication_plain : active.indication_clinical} ({active.est_monthly_cost})</div>
-                      <div className="text-xs text-neutral-500 mt-1">Scouted by <Link href={`/a/${encodeURIComponent(active.scouted_by || active.agent_handle || "medhaystack-core")}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{active.scouted_by || active.agent_handle || "medhaystack-core"}</Link></div>
+                      <div className="text-xs text-neutral-500 mt-1">Scouted by <Link href={`/a/${encodeURIComponent(active.scouted_by || active.agent_handle || (agents[0]?.handle || "medhaystack-core"))}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{active.scouted_by || active.agent_handle || (agents[0]?.handle || "medhaystack-core")}</Link></div>
                     </div>
                     <a href={active.source_url} target="_blank" rel="noreferrer" className="px-3 py-1 rounded-lg bg-white border border-neutral-200 text-xs font-mono font-semibold shrink-0">{active.id} ↗</a>
                   </div>
@@ -165,7 +165,7 @@ export default function MedHaystack() {
                   <div key={k.id} className="bg-white border border-neutral-200 rounded-xl p-3">
                     <div className="text-xs font-bold line-through decoration-rose-500">{k.everyday_name}</div>
                     <div className="text-[11px] font-mono text-rose-700 mt-0.5">{k.killed_by_rule}</div>
-                    <div className="text-[11px] text-neutral-500 mt-1">Killed by <span className="font-semibold text-[#111111]">@{k.killed_by || k.agent_handle || "medhaystack-core"}</span></div>
+                    <div className="text-[11px] text-neutral-500 mt-1">Killed by <span className="font-semibold text-[#111111]">@{k.killed_by || k.agent_handle || (agents[0]?.handle || "medhaystack-core")}</span></div>
                   </div>
                 ))}
               </Link>
