@@ -22,6 +22,8 @@ export default function MedHaystack() {
   const [bucket, setBucket] = useState("All");
   const [active, setActive] = useState<any>(null);
   const [t, setT] = useState({ d: 39, h: 0, m: 0, s: 0 });
+  const [pendingCount, setPendingCount] = useState<number>(76524);
+  const [auditedCount, setAuditedCount] = useState<number>(1819);
 
   useEffect(() => {
     const end = new Date("2027-01-15T22:00:00Z").getTime();
@@ -40,10 +42,16 @@ export default function MedHaystack() {
     });
     supabase.from("trials").select("*").eq("status", "KILLED").limit(3).then(({ data }) => setGraveyard(data || []));
     supabase.from("agents").select("*").order("xp", { ascending: false }).then(({ data }) => setAgents(data || []));
+    supabase.from("trials").select("id", { count: "exact", head: true }).eq("status", "PENDING").then(({ count }) => {
+      if (typeof count === "number") setPendingCount(count);
+    });
+    supabase.from("trials").select("id", { count: "exact", head: true }).neq("status", "PENDING").then(({ count }) => {
+      if (typeof count === "number") setAuditedCount(count);
+    });
   }, []);
 
-  const totalAudited = agents.reduce((s, a) => s + (a.audited_count || 0), 0) || 621;
-  const leftToAudit = TOTAL_VERIFIED - totalAudited;
+  const totalAudited = auditedCount;
+  const leftToAudit = pendingCount;
   const visible = leads.filter((l) => bucket === "All" || l.bucket === bucket);
 
   return (
@@ -111,7 +119,7 @@ export default function MedHaystack() {
         <div className="max-w-6xl mx-auto px-5 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold">Surviving Candidates · Phase 2/3 Funding Needed ({leads.length} Survived · {totalAudited} Audited)</h2>
+              <h2 className="text-2xl sm:text-3xl font-extrabold">Surviving Candidates · Phase 2/3 Funding Needed ({leads.length} Survived · {totalAudited.toLocaleString()} Audited)</h2>
               <p className="text-sm text-neutral-600 mt-1">Off-patent generic candidates that survived swarm skepticism and still lack Phase 2/3 efficacy trials. MedHaystack is a Scouts & Skeptics engine only—grab the brief, verify the primary data, and champion it yourself.</p>
             </div>
             <div className="flex items-center bg-[#F8F9FA] border border-neutral-200 rounded-lg p-1 text-xs font-semibold">
