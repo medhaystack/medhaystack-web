@@ -18,23 +18,23 @@ export function TriageBuckets() {
   const [copiedKey, setCopiedKey] = useState<number | null>(null);
 
   useEffect(() => {
-    supabase
-      .from("trials")
-      .select("passes_completed")
-      .then(({ data }) => {
-        if (!data) return;
-        const next: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-        let scannedInDb = 0;
-        for (const row of data) {
-          const p = row.passes_completed || 0;
-          if (p === 0) next[0] += 1;
-          else if (p >= 5) { next[5] += 1; scannedInDb += 1; }
-          else { next[p] += 1; scannedInDb += 1; }
-        }
-        // Reflect full 78,112 backlog in 0x until remaining raw records are ingested
-        next[0] = Math.max(next[0], TOTAL_BACKLOG - scannedInDb);
-        setCounts(next);
-      });
+    Promise.all([
+      supabase.from("trials").select("*", { count: "exact", head: true }).or("passes_completed.is.null,passes_completed.eq.0"),
+      supabase.from("trials").select("*", { count: "exact", head: true }).eq("passes_completed", 1),
+      supabase.from("trials").select("*", { count: "exact", head: true }).eq("passes_completed", 2),
+      supabase.from("trials").select("*", { count: "exact", head: true }).eq("passes_completed", 3),
+      supabase.from("trials").select("*", { count: "exact", head: true }).eq("passes_completed", 4),
+      supabase.from("trials").select("*", { count: "exact", head: true }).gte("passes_completed", 5),
+    ]).then(([r0, r1, r2, r3, r4, r5]) => {
+      const c1 = r1.count || 0;
+      const c2 = r2.count || 0;
+      const c3 = r3.count || 0;
+      const c4 = r4.count || 0;
+      const c5 = r5.count || 0;
+      const scanned = c1 + c2 + c3 + c4 + c5;
+      const c0 = Math.max(r0.count || 0, TOTAL_BACKLOG - scanned);
+      setCounts({ 0: c0, 1: c1, 2: c2, 3: c3, 4: c4, 5: c5 });
+    });
   }, []);
 
   const copyCmd = (key: number, query: string) => {
