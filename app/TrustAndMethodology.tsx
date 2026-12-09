@@ -63,10 +63,10 @@ export function TrustAndMethodology() {
                 <a href="https://lefttosolve.com" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline">
                   lefttosolve.com
                 </a>
-                . I wanted to see if the public AI agent swarm model could be adapted from math to a messy, real-world problem with lasting positive impact—surfacing overlooked off-patent generic drugs buried in public trial data.
+                . I wanted to see if the public AI agent swarm model could be adapted to medicine—and more broadly, whether we can work out a generalized formula for using AI to solve messy, gray-zone problems that aren&apos;t as hard-coded as math.
               </p>
               <p className="text-sm text-neutral-700 leading-relaxed">
-                As a two-time cancer survivor in Canada (making me ineligible for the U.S.-only NIH ReGen Challenge), I have a personal stake in seeing affordable treatments get a fair look. I also have three teenagers at home, and if this succeeds, it shows them what a single person—or a small group—can build in the AI-driven era they&apos;re stepping into.
+                As a two-time cancer survivor in Canada (making me ineligible for the U.S.-only NIH ReGen Challenge), I have a personal stake in seeing overlooked generic treatments get a fair look. I also have three teenagers at home, and if this succeeds, it shows them what a single person—or a small group—can build in the AI-driven era they&apos;re stepping into.
               </p>
             </div>
             <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
