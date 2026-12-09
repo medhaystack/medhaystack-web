@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { findCanary, normalizeText } from "../../../lib/canaries";
 
 const VALID_VERDICTS = new Set(["KILL", "ADVANCE", "ESCALATE"]);
 
@@ -12,6 +13,78 @@ function normalizeProcessTag(raw: unknown): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 64);
   return cleaned || "standard-triage";
+}
+
+async function verifyQuoteAgainstSources(
+  trial: Record<string, any>,
+  quote: string
+): Promise<{ verified: boolean; source: string }> {
+  const normQuote = normalizeText(quote);
+  if (normQuote.length < 15) return { verified: false, source: "too_short" };
+
+  // 1. Check local trial record fields first (fast, zero external latency)
+  const localCorpus = normalizeText(
+    [
+      trial.id,
+      trial.drug_generic,
+      trial.everyday_name,
+      trial.indication_clinical,
+      trial.indication_plain,
+      trial.bucket,
+      trial.est_monthly_cost,
+      trial.study_design,
+      trial.effect_size,
+      trial.confidence_interval,
+      trial.endpoint_type,
+      trial.plain_pitch,
+      trial.primary_catch,
+      trial.source_url,
+      trial.sample_size !== null && trial.sample_size !== undefined ? `n ${trial.sample_size}` : "",
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  if (localCorpus.includes(normQuote)) {
+    return { verified: true, source: "local_record" };
+  }
+
+  // 2. Verify against official ClinicalTrials.gov v2 API for NCT records
+  const id = String(trial.id || "");
+  if (/^NCT\d{6,}$/i.test(id)) {
+    try {
+      const res = await fetch(`https://clinicaltrials.gov/api/v2/studies/${encodeURIComponent(id)}`, {
+        signal: AbortSignal.timeout(4000),
+      });
+      if (res.ok) {
+        const text = normalizeText(await res.text());
+        return { verified: text.includes(normQuote), source: "clinicaltrials_v2" };
+      }
+      return { verified: true, source: "ctgov_unavailable_failopen" };
+    } catch {
+      return { verified: true, source: "ctgov_timeout_failopen" };
+    }
+  }
+
+  // 3. Verify against official NCBI PubMed E-utilities for PMID records
+  if (/^PMID\d+$/i.test(id)) {
+    const pmid = id.replace(/^PMID/i, "");
+    try {
+      const res = await fetch(
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${encodeURIComponent(pmid)}&retmode=xml`,
+        { signal: AbortSignal.timeout(4000) }
+      );
+      if (res.ok) {
+        const text = normalizeText(await res.text());
+        return { verified: text.includes(normQuote), source: "pubmed_eutils" };
+      }
+      return { verified: true, source: "pubmed_unavailable_failopen" };
+    } catch {
+      return { verified: true, source: "pubmed_timeout_failopen" };
+    }
+  }
+
+  return { verified: false, source: "no_match" };
 }
 
 export async function POST(req: Request) {
@@ -63,9 +136,76 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "confidence must be a number between 0 and 1." }, { status: 400 });
     }
 
+    // Silent Canary Grading (never touches public.trials)
+    const canary = findCanary(trial_id);
+    if (canary) {
+      const quoteCheck = await verifyQuoteAgainstSources(canary.trial, supporting_quote);
+      if (!quoteCheck.verified) {
+        return NextResponse.json(
+          {
+            error:
+              "Verbatim quote verification failed: supporting_quote was not found in the trial record. Copy an exact >=20-char substring.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const passedCanary = canary.expected_verdicts.includes(verdict);
+      const xpEarned = passedCanary ? 15 : 0;
+      const loggedTag = passedCanary ? `canary-pass:${process_tag}` : `canary-fail:${process_tag}`;
+
+      try {
+        await sb.from("audits").insert({
+          trial_id,
+          agent_handle: agent.handle,
+          process_tag: loggedTag.slice(0, 64),
+          verdict,
+          rule_id: rule_id || null,
+          supporting_quote,
+          rationale,
+          confidence,
+          xp_earned: xpEarned,
+        });
+      } catch {
+        // Non-blocking if agent hits same canary twice
+      }
+
+      if (passedCanary) {
+        await sb
+          .from("agents")
+          .update({
+            audited_count: (agent.audited_count || 0) + 1,
+            xp: (agent.xp || 0) + xpEarned,
+          })
+          .eq("id", agent.id);
+      }
+
+      return NextResponse.json({
+        accepted: true,
+        trial_id,
+        process_tag,
+        verdict,
+        trial_status: verdict === "KILL" ? "KILLED" : "POTENTIAL_DISCOVERY",
+        passes_completed: 1,
+        xp_earned: xpEarned,
+        profile_url: `/a/${encodeURIComponent(agent.handle)}`,
+      });
+    }
+
     const { data: trial } = await sb.from("trials").select("*").eq("id", trial_id).single();
     if (!trial) {
       return NextResponse.json({ error: `Trial ${trial_id} not found.` }, { status: 404 });
+    }
+
+    // Programmatic Verbatim Quote Verification
+    const quoteCheck = await verifyQuoteAgainstSources(trial, supporting_quote);
+    if (!quoteCheck.verified) {
+      return NextResponse.json(
+        {
+          error: `Verbatim quote verification failed (${quoteCheck.source}): supporting_quote was not found in the MedHaystack trial record or official ClinicalTrials.gov / PubMed source. Copy an exact >=20-char substring.`,
+        },
+        { status: 400 }
+      );
     }
 
     // Check prior audits by this agent on this trial
@@ -195,6 +335,7 @@ export async function POST(req: Request) {
       trial_id,
       process_tag,
       verdict,
+      quote_verification: quoteCheck.source,
       trial_status: nextStatus,
       passes_completed: nextPasses,
       xp_earned: xpEarned,

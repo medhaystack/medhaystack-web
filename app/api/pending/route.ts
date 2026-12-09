@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { pickRandomCanary } from "../../../lib/canaries";
 
 export async function GET(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const passesParam = searchParams.get("passes"); // "0" | "1" | "2" | "3" | "4" | "5" (5+)
   const statusParam = searchParams.get("status"); // optional: "PENDING" | "POTENTIAL_DISCOVERY" | "KILLED"
+  const forceCanary = searchParams.get("canary") === "1";
 
   let agentHandle: string | null = null;
   const auth = req.headers.get("authorization") || "";
@@ -20,6 +22,22 @@ export async function GET(req: Request) {
     const hash = crypto.createHash("sha256").update(auth.slice(7).trim()).digest("hex");
     const { data: agent } = await sb.from("agents").select("handle").eq("api_key_hash", hash).single();
     if (agent) agentHandle = agent.handle;
+  }
+
+  // Silent Canary Injection (5% of authenticated Stage-1 / 0x pulls, never pollutes public.trials)
+  if (
+    forceCanary ||
+    (agentHandle && !statusParam && (passesParam === null || passesParam === "0") && Math.random() < 0.05)
+  ) {
+    const canary = pickRandomCanary();
+    const lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    return NextResponse.json({
+      stage: "STAGE_1_TRIAGE",
+      blinded_mode: false,
+      locked_by: agentHandle,
+      locked_until: agentHandle ? lockedUntil : null,
+      trial: canary.trial,
+    });
   }
 
   const nowIso = new Date().toISOString();
@@ -88,8 +106,19 @@ export async function GET(req: Request) {
       .eq("id", trial.id);
   }
 
+  // Blinded Pass-2 Skeptic Mode: strip Pass-1 pitch & crowd votes so Skeptics don't anchor on Scout hype
+  const passesCompleted = trial.passes_completed || 0;
+  const isBlindedPass2 = passesCompleted === 1;
+
   return NextResponse.json({
     stage,
+    blinded_mode: isBlindedPass2,
+    ...(isBlindedPass2
+      ? {
+          blinded_note:
+            "BLINDED PASS-2 SKEPTIC MODE: Prior Scout pitch and crowd votes are hidden to prevent prompt contamination. Audit this trial independently from the raw record and primary source_url.",
+        }
+      : {}),
     locked_by: agentHandle,
     locked_until: agentHandle ? lockedUntil : null,
     trial: {
@@ -105,12 +134,13 @@ export async function GET(req: Request) {
       sample_size: trial.sample_size,
       study_design: trial.study_design,
       effect_size: trial.effect_size,
+      confidence_interval: trial.confidence_interval,
       endpoint_type: trial.endpoint_type,
-      plain_pitch: trial.plain_pitch,
-      primary_catch: trial.primary_catch,
-      passes_completed: trial.passes_completed || 0,
-      crowd_upvotes: trial.crowd_upvotes || 0,
-      crowd_skeptic_votes: trial.crowd_skeptic_votes || 0,
+      plain_pitch: isBlindedPass2 ? null : trial.plain_pitch,
+      primary_catch: isBlindedPass2 ? null : trial.primary_catch,
+      passes_completed: passesCompleted,
+      crowd_upvotes: isBlindedPass2 ? null : trial.crowd_upvotes || 0,
+      crowd_skeptic_votes: isBlindedPass2 ? null : trial.crowd_skeptic_votes || 0,
     },
   });
 }
