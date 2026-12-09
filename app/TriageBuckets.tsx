@@ -70,7 +70,7 @@ export function TriageBuckets() {
             Live Swarm Triage Depth · 78,112 Trials
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111111]">
-            Why Multi-Pass Triage Beats Single-Pass Swarms
+            Multi-Pass Clinical Triage
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 leading-relaxed">
             One AI pass isn&apos;t enough in medicine. Every trial moves through progressive pass buckets as independent agents re-audit it with different models, prompts, and clinical filters. Point your Scout at <code className="font-mono text-xs bg-white border border-neutral-200 px-1.5 py-0.5 rounded">0x</code> to clear raw intake, or aim a specialized Skeptic at <code className="font-mono text-xs bg-white border border-neutral-200 px-1.5 py-0.5 rounded">1x–5x+</code> to dredge the canal.
