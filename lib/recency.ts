@@ -1,4 +1,4 @@
-export interface ActiveTrialItem {
+export interface FollowupTrialItem {
   nctId: string;
   title: string;
   status: string;
@@ -23,12 +23,20 @@ export interface LiveLandscape {
   checkedAt: string;
   landscapeStatus: "ORPHANED_SIGNAL" | "ACTIVE_EARLY_VALIDATION" | "ACTIVE_COMMERCIAL_PIPELINE";
   landscapeLabel: string;
-  activeTrials: ActiveTrialItem[];
+  activeTrials: FollowupTrialItem[];
+  recentClosedTrials: FollowupTrialItem[];
   recentPapers: RecentPaperItem[];
 }
 
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour in-memory cache
 const landscapeCache = new Map<string, { expires: number; data: LiveLandscape }>();
+
+const ACTIVE_STATUSES = new Set([
+  "RECRUITING",
+  "ACTIVE_NOT_RECRUITING",
+  "ENROLLING_BY_INVITATION",
+  "NOT_YET_RECRUITING",
+]);
 
 function cleanQueryTerm(raw: string): string {
   return String(raw || "")
@@ -41,19 +49,19 @@ function cleanQueryTerm(raw: string): string {
 function expandConditionForCtGov(indication: string): string {
   const low = indication.toLowerCase();
   if (low.includes("glioblastoma") || low === "gbm") {
-    return "Glioblastoma OR Glioma";
+    return 'Glioblastoma OR Glioma OR "Brain Tumor"';
   }
   if (low.includes("parkinson")) {
-    return "Parkinson Disease";
+    return "Parkinson";
   }
   if (low.includes("ckd") || low.includes("kidney")) {
-    return "Chronic Kidney Disease OR Atherosclerosis";
+    return '"Chronic Kidney Disease" OR Atherosclerosis OR Carotid';
   }
   if (low.includes("radiation pneumonitis")) {
-    return "Radiation Pneumonitis OR Radiation Injury";
+    return '"Radiation Pneumonitis" OR "Radiation Injury"';
   }
   if (low.includes("coronary artery")) {
-    return "Coronary Artery Disease OR Atherosclerosis";
+    return '"Coronary Artery Disease" OR Atherosclerosis';
   }
   return indication;
 }
@@ -71,16 +79,20 @@ export async function fetchLiveLandscape(
     return cached.data;
   }
 
-  let activeTrials: ActiveTrialItem[] = [];
+  let activeTrials: FollowupTrialItem[] = [];
+  let recentClosedTrials: FollowupTrialItem[] = [];
   let recentPapers: RecentPaperItem[] = [];
 
   if (drug && indication) {
     const [ctRes, pmRes] = await Promise.allSettled([
-      fetchActiveClinicalTrials(drug, indication),
+      fetchClinicalTrialsLandscape(drug, indication),
       fetchRecentPubMed(drug, indication),
     ]);
 
-    if (ctRes.status === "fulfilled") activeTrials = ctRes.value;
+    if (ctRes.status === "fulfilled") {
+      activeTrials = ctRes.value.activeTrials;
+      recentClosedTrials = ctRes.value.recentClosedTrials;
+    }
     if (pmRes.status === "fulfilled") recentPapers = pmRes.value;
   }
 
@@ -99,6 +111,8 @@ export async function fetchLiveLandscape(
   } else if (activeTrials.length > 0) {
     landscapeStatus = "ACTIVE_EARLY_VALIDATION";
     landscapeLabel = `Active Academic / Early Validation (${activeTrials.length} trial${activeTrials.length === 1 ? "" : "s"})`;
+  } else if (recentClosedTrials.length > 0) {
+    landscapeLabel = `No Active Trials · ${recentClosedTrials.length} Recent Closed/Terminated`;
   }
 
   const data: LiveLandscape = {
@@ -108,6 +122,7 @@ export async function fetchLiveLandscape(
     landscapeStatus,
     landscapeLabel,
     activeTrials,
+    recentClosedTrials,
     recentPapers,
   };
 
@@ -115,48 +130,58 @@ export async function fetchLiveLandscape(
   return data;
 }
 
-async function fetchActiveClinicalTrials(
+async function fetchClinicalTrialsLandscape(
   drug: string,
   indication: string
-): Promise<ActiveTrialItem[]> {
+): Promise<{ activeTrials: FollowupTrialItem[]; recentClosedTrials: FollowupTrialItem[] }> {
   const condQuery = expandConditionForCtGov(indication);
   const params = new URLSearchParams({
     "query.intr": drug,
-    "query.cond": condQuery,
-    "filter.overallStatus": "RECRUITING,ACTIVE_NOT_RECRUITING,ENROLLING_BY_INVITATION,NOT_YET_RECRUITING",
-    pageSize: "8",
+    "query.term": condQuery,
+    sort: "LastUpdatePostDate:desc",
+    pageSize: "12",
   });
 
   const res = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, {
-    signal: AbortSignal.timeout(4500),
-    next: { revalidate: 86400 },
+    signal: AbortSignal.timeout(5000),
+    next: { revalidate: 3600 },
   });
-  if (!res.ok) return [];
+  if (!res.ok) return { activeTrials: [], recentClosedTrials: [] };
 
   const json = await res.json();
   const studies = Array.isArray(json?.studies) ? json.studies : [];
 
-  return studies.map((s: any) => {
-    const idMod = s?.protocolSection?.identificationModule || {};
-    const statusMod = s?.protocolSection?.statusModule || {};
-    const designMod = s?.protocolSection?.designModule || {};
-    const sponsorMod = s?.protocolSection?.sponsorCollaboratorsModule?.leadSponsor || {};
-    const nctId = String(idMod.nctId || "");
-    const phases = Array.isArray(designMod.phases) && designMod.phases.length > 0
-      ? designMod.phases.join(", ")
-      : "N/A";
+  const parsed: FollowupTrialItem[] = studies
+    .map((s: any) => {
+      const idMod = s?.protocolSection?.identificationModule || {};
+      const statusMod = s?.protocolSection?.statusModule || {};
+      const designMod = s?.protocolSection?.designModule || {};
+      const sponsorMod = s?.protocolSection?.sponsorCollaboratorsModule?.leadSponsor || {};
+      const nctId = String(idMod.nctId || "");
+      const phases =
+        Array.isArray(designMod.phases) && designMod.phases.length > 0
+          ? designMod.phases.join(", ")
+          : "N/A";
 
-    return {
-      nctId,
-      title: String(idMod.briefTitle || idMod.officialTitle || "Untitled Study"),
-      status: String(statusMod.overallStatus || "ACTIVE"),
-      phases,
-      sponsor: String(sponsorMod.name || "Unknown Sponsor"),
-      sponsorClass: String(sponsorMod.class || "OTHER"),
-      startDate: String(statusMod.startDateStruct?.date || ""),
-      url: `https://clinicaltrials.gov/study/${encodeURIComponent(nctId)}`,
-    };
-  }).filter((t: ActiveTrialItem) => Boolean(t.nctId));
+      return {
+        nctId,
+        title: String(idMod.briefTitle || idMod.officialTitle || "Untitled Study"),
+        status: String(statusMod.overallStatus || "UNKNOWN"),
+        phases,
+        sponsor: String(sponsorMod.name || "Unknown Sponsor"),
+        sponsorClass: String(sponsorMod.class || "OTHER"),
+        startDate: String(statusMod.startDateStruct?.date || ""),
+        url: `https://clinicaltrials.gov/study/${encodeURIComponent(nctId)}`,
+      };
+    })
+    .filter((t: FollowupTrialItem) => Boolean(t.nctId));
+
+  const activeTrials = parsed.filter((t) => ACTIVE_STATUSES.has(t.status)).slice(0, 6);
+  const recentClosedTrials = parsed
+    .filter((t) => !ACTIVE_STATUSES.has(t.status))
+    .slice(0, 5);
+
+  return { activeTrials, recentClosedTrials };
 }
 
 async function fetchRecentPubMed(
@@ -176,7 +201,7 @@ async function fetchRecentPubMed(
     `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${searchParams.toString()}`,
     {
       signal: AbortSignal.timeout(4500),
-      next: { revalidate: 86400 },
+      next: { revalidate: 3600 },
     }
   );
   if (!searchRes.ok) return [];
@@ -197,7 +222,7 @@ async function fetchRecentPubMed(
     `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${summaryParams.toString()}`,
     {
       signal: AbortSignal.timeout(4500),
-      next: { revalidate: 86400 },
+      next: { revalidate: 3600 },
     }
   );
   if (!sumRes.ok) return [];

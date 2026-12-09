@@ -70,7 +70,17 @@ function TrialDossierContent() {
                 `- **${t.nctId}** (${t.phases} · ${t.status} · ${t.sponsorClass}: ${t.sponsor}) — ${t.title} (${t.url})`
             )
             .join("\n")
-        : "- None currently recruiting/active on ClinicalTrials.gov (Orphaned Signal).";
+        : "- None currently recruiting/active on ClinicalTrials.gov.";
+
+    const closedTrialsBlock =
+      landscape && landscape.recentClosedTrials && landscape.recentClosedTrials.length > 0
+        ? landscape.recentClosedTrials
+            .map(
+              (t) =>
+                `- **${t.nctId}** (${t.phases} · **${t.status}** · ${t.sponsorClass}: ${t.sponsor}) — ${t.title} (${t.url})`
+            )
+            .join("\n")
+        : "- None found.";
 
     const recentPapersBlock =
       landscape && landscape.recentPapers.length > 0
@@ -106,8 +116,11 @@ function TrialDossierContent() {
       `## 3. Primary Skeptic Catch (Risks to Dismantle)`,
       trial.primary_catch || "No skeptic objection logged yet.",
       ``,
-      `## 4. Live ClinicalTrials.gov Active Landscape (Auto-Checked)`,
+      `## 4. Live ClinicalTrials.gov Landscape (Auto-Checked)`,
+      `### Active / Recruiting Trials`,
       activeTrialsBlock,
+      `### Recent Completed / Terminated Trials`,
+      closedTrialsBlock,
       ``,
       `## 5. Most Recent PubMed Literature (Auto-Checked)`,
       recentPapersBlock,
@@ -321,7 +334,7 @@ function TrialDossierContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="bg-white border border-neutral-200 rounded-2xl p-5 space-y-3">
                   <div className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                    Active Trials ({landscape.activeTrials.length})
+                    ClinicalTrials.gov ({landscape.activeTrials.length} Active · {landscape.recentClosedTrials?.length || 0} Closed/Terminated)
                   </div>
                   {landscape.activeTrials.length === 0 ? (
                     <p className="text-xs text-neutral-600 leading-relaxed">
@@ -356,6 +369,32 @@ function TrialDossierContent() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {landscape.recentClosedTrials && landscape.recentClosedTrials.length > 0 && (
+                    <div className="pt-3 border-t border-neutral-200 space-y-2">
+                      <div className="text-[11px] font-mono font-bold uppercase text-amber-700">
+                        Recent Closed / Terminated Follow-Ups
+                      </div>
+                      <ul className="space-y-2">
+                        {landscape.recentClosedTrials.map((t) => (
+                          <li key={t.nctId} className="text-xs border-b border-neutral-100 pb-2 last:border-0 last:pb-0">
+                            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] mb-0.5">
+                              <a href={t.url} target="_blank" rel="noreferrer" className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">
+                                {t.nctId} ↗
+                              </a>
+                              <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                {t.status}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">
+                                {t.phases}
+                              </span>
+                            </div>
+                            <div className="font-medium text-neutral-800 leading-snug">{t.title}</div>
+                            <div className="text-[11px] text-neutral-500 mt-0.5">{t.sponsor}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
 
