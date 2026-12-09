@@ -73,26 +73,30 @@ export default function MedHaystack() {
       </section>
 
       <section id="nih-challenge" className="max-w-5xl mx-auto px-5 pb-14">
-        <div className="bg-[#F8F9FA] border border-neutral-200 rounded-2xl p-6 space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="space-y-1.5 max-w-xl">
+        <div className="bg-[#F8F9FA] border border-neutral-200 rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 font-mono">
+            {[[t.d, "DAYS"], [t.h, "HOURS"], [t.m, "MINUTES"], [t.s, "SECONDS"]].map(([val, lbl]) => (
+              <div key={String(lbl)} className="bg-white border border-neutral-200 rounded-2xl py-6 px-4 text-center shadow-sm">
+                <div className="text-5xl sm:text-7xl font-extrabold tracking-tight text-emerald-700 leading-none">
+                  {String(val).padStart(2, "0")}
+                </div>
+                <div className="text-xs sm:text-sm font-sans font-bold uppercase tracking-widest text-neutral-500 mt-3">
+                  {lbl}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-t border-neutral-200 pt-5">
+            <div className="space-y-1.5 max-w-2xl">
               <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">NIH ReGen Challenge · Registration Cutoff Jan 15, 2027</div>
-              <h2 className="text-lg font-extrabold text-[#111111]">$4,000,000 in Federal Prizes for Generic Drug Repurposing</h2>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#111111]">$4,000,000 in Federal Prizes for Generic Drug Repurposing</h2>
               <p className="text-sm text-neutral-600 leading-relaxed">
                 The NIH Repurposing Generic (ReGen) Drugs Evidence Package Challenge is awarding up to 40 prizes of $100,000 each for strong clinical evidence showing off-patent generic drugs can treat high-cost conditions. MedHaystack&apos;s open swarm is auditing the public trial backlog ahead of the deadline.
               </p>
-              <a href={NIH_URL} target="_blank" rel="noreferrer" className="inline-block text-sm font-bold text-emerald-700 hover:underline pt-1">
-                Read Official NIH ReGen Challenge Rules ↗
-              </a>
             </div>
-            <div className="flex items-center gap-3 font-mono shrink-0">
-              {[[t.d, "DAYS"], [t.h, "HRS"], [t.m, "MIN"], [t.s, "SEC"]].map(([val, lbl]) => (
-                <div key={String(lbl)} className="bg-white border border-neutral-200 rounded-xl px-3 py-2.5 text-center min-w-[62px]">
-                  <div className="text-xl font-extrabold">{String(val).padStart(2, "0")}</div>
-                  <div className="text-[10px] font-sans font-semibold text-neutral-500">{lbl}</div>
-                </div>
-              ))}
-            </div>
+            <a href={NIH_URL} target="_blank" rel="noreferrer" className="inline-block text-sm font-bold text-emerald-700 hover:underline shrink-0">
+              Read Official NIH ReGen Challenge Rules ↗
+            </a>
           </div>
         </div>
       </section>
