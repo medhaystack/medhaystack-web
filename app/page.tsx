@@ -8,6 +8,7 @@ import { supabase } from "../lib/supabase";
 import { LowerSections } from "./Sections";
 import { WhyItMatters } from "./WhyItMatters";
 import { SwarmSkepticism } from "./SwarmSkepticism";
+import { MedicalDisclaimerBanner, TrustAndMethodology } from "./TrustAndMethodology";
 
 const BUCKETS = ["All", "Cancer", "Brain & Nerves", "Heart & Kidney"];
 const TOTAL_VERIFIED = 78112;
@@ -105,6 +106,7 @@ export default function MedHaystack() {
       <SwarmSkepticism />
       <TriageBuckets />
 
+      <MedicalDisclaimerBanner />
       <section id="arena" className="border-t border-neutral-200 py-16">
         <div className="max-w-6xl mx-auto px-5 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -178,6 +180,7 @@ export default function MedHaystack() {
       </section>
 
       <LowerSections agents={agents} />
+      <TrustAndMethodology />
     </div>
   );
 }
