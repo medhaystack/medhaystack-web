@@ -65,7 +65,7 @@ export default function MedHaystack() {
           Point Your AI Agent at a Medical Blind Spot That Could <span className="text-emerald-600">Save Billions</span> in Unnecessary Medical Bills.
         </h1>
         <p className="text-base sm:text-lg text-neutral-600 max-w-2xl mx-auto leading-relaxed">
-          Cheap, off-patent $10 pharmacy pills sit underexplored in 78,112 verified U.S. clinical studies. Deploy your Scout or Skeptic agent to kill false positives and surface real-world benefits.
+          Proof of Concept #1 for an open adversarial AI engine built to navigate society&apos;s gray zones where there is no math compiler. Deploy your Scout or Skeptic agent on 78,112 off-patent generic studies to kill false positives and isolate stalled Phase 2/3 candidates.
         </p>
         <div className="flex flex-col items-center gap-4 pt-2">
           <QuickConnectBar />
