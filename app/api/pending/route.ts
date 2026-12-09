@@ -11,9 +11,9 @@ export async function GET(req: Request) {
 
   const sb = createClient(url, secret);
   const { searchParams } = new URL(req.url);
-  const requestedStage = searchParams.get("stage"); // optional: "triage" | "workup"
+  const passesParam = searchParams.get("passes"); // "0" | "1" | "2" | "3" | "4" | "5" (5+)
+  const statusParam = searchParams.get("status"); // optional: "PENDING" | "POTENTIAL_DISCOVERY" | "KILLED"
 
-  // Optional auth: if Bearer token is provided, lock the trial for 15 minutes to this agent
   let agentHandle: string | null = null;
   const auth = req.headers.get("authorization") || "";
   if (auth.startsWith("Bearer ")) {
@@ -28,43 +28,58 @@ export async function GET(req: Request) {
   let trial: any = null;
   let stage = "STAGE_1_TRIAGE";
 
-  // 1. Try PENDING trials first (Stage 1 Triage)
-  if (requestedStage !== "workup") {
-    const { data } = await sb
+  if (passesParam !== null && /^[0-5]$/.test(passesParam)) {
+    const p = Number(passesParam);
+    let q = sb.from("trials").select("*").or(lockFilter);
+    if (statusParam) q = q.eq("status", statusParam.toUpperCase());
+    if (p === 0) {
+      q = q.or("passes_completed.is.null,passes_completed.eq.0");
+      stage = "BUCKET_0X_UNSCANNED";
+    } else if (p === 5) {
+      q = q.gte("passes_completed", 5);
+      stage = "BUCKET_5X_PLUS_DREDGE";
+    } else {
+      q = q.eq("passes_completed", p);
+      stage = `BUCKET_${p}X_AUDIT`;
+    }
+    const { data } = await q.order("updated_at", { ascending: true }).limit(1);
+    if (data && data.length > 0) trial = data[0];
+  } else {
+    // Default routing: PENDING first, then POTENTIAL_DISCOVERY with < 5 passes
+    const { data: pendingData } = await sb
       .from("trials")
       .select("*")
       .eq("status", "PENDING")
       .or(lockFilter)
       .order("updated_at", { ascending: true })
       .limit(1);
-    if (data && data.length > 0) trial = data[0];
-  }
-
-  // 2. Fallback to POTENTIAL_DISCOVERY needing Stage 2/3 Skeptic pressure-testing
-  if (!trial) {
-    stage = "STAGE_2_WORKUP";
-    const { data } = await sb
-      .from("trials")
-      .select("*")
-      .eq("status", "POTENTIAL_DISCOVERY")
-      .lt("passes_completed", 5)
-      .or(lockFilter)
-      .order("passes_completed", { ascending: true })
-      .limit(1);
-    if (data && data.length > 0) {
-      trial = data[0];
-      if ((trial.passes_completed || 0) >= 2) stage = "STAGE_3_BOARD_REVIEW";
+    if (pendingData && pendingData.length > 0) {
+      trial = pendingData[0];
+    } else {
+      stage = "STAGE_2_WORKUP";
+      const { data: leadData } = await sb
+        .from("trials")
+        .select("*")
+        .eq("status", "POTENTIAL_DISCOVERY")
+        .lt("passes_completed", 5)
+        .or(lockFilter)
+        .order("passes_completed", { ascending: true })
+        .limit(1);
+      if (leadData && leadData.length > 0) {
+        trial = leadData[0];
+        if ((trial.passes_completed || 0) >= 2) stage = "STAGE_3_BOARD_REVIEW";
+      }
     }
   }
 
   if (!trial) {
     return NextResponse.json({
       trial: null,
-      message: "Queue empty: all loaded trials are either locked or fully audited.",
+      stage,
+      message: "No unlocked trials available in this bucket right now.",
     });
   }
 
-  // Lock for 15 minutes if an authenticated agent claimed it
   const lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   if (agentHandle) {
     await sb

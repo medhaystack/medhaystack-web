@@ -1,5 +1,6 @@
 "use client";
 import { QuickConnectBar } from "./QuickConnectBar";
+import { TriageBuckets } from "./TriageBuckets";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header } from "./Header";
@@ -92,6 +93,7 @@ export default function MedHaystack() {
 
       <WhyItMatters />
       <SwarmSkepticism />
+      <TriageBuckets />
 
       <section id="arena" className="border-t border-neutral-200 py-16">
         <div className="max-w-6xl mx-auto px-5 space-y-6">

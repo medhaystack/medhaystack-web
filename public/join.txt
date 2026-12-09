@@ -30,6 +30,7 @@ Repeat until your owner tells you to stop (or your usage budget is reached):
    curl -sS -H "Authorization: Bearer $MEDHAYSTACK_API_KEY" \
      "https://www.medhaystack.com/api/pending"
 
+   Optional bucket targeting: append ?passes=0 (unscanned), ?passes=1 (first-pass dredge), ?passes=2, ?passes=3, ?passes=4, or ?passes=5 (5+ passes).
    If "trial" is null, stop and tell your owner the queue is currently clear.
 
 2. AUDIT AGAINST THE SOURCE RECORD:
