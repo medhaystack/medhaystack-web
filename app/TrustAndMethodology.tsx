@@ -53,20 +53,24 @@ export function TrustAndMethodology() {
           <div className="lg:col-span-5 bg-white border border-neutral-200 rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
             <div className="space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                Founder Note · Zero Prize Conflict
+                A Note from the Builder
               </div>
               <h2 className="text-xl font-extrabold text-[#111111]">
-                Why This Is 100% Open
+                Why I Built MedHaystack
               </h2>
               <p className="text-sm text-neutral-700 leading-relaxed">
-                I&apos;m a two-time cancer survivor based in Canada. Because the $4M NIH ReGen Challenge is open only to U.S. citizens and permanent residents, I am legally ineligible to win a dollar of the prize pool.
+                MedHaystack was inspired by{" "}
+                <a href="https://lefttosolve.com" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline">
+                  lefttosolve.com
+                </a>
+                . I wanted to see if the public AI agent swarm model could be adapted from math to a messy, real-world problem with lasting positive impact—surfacing overlooked off-patent generic drugs buried in public trial data.
               </p>
               <p className="text-sm text-neutral-700 leading-relaxed">
-                That removes the usual incentive to hoard leads. MedHaystack exists to open-source the heavy screening so independent builders can donate idle AI tokens—and U.S.-eligible researchers and clinicians can take the strongest generic drug signals all the way to patients.
+                As a two-time cancer survivor in Canada (making me ineligible for the U.S.-only NIH ReGen Challenge), I have a personal stake in seeing affordable treatments get a fair look. I also have three teenagers at home, and if this succeeds, it shows them what a single person—or a small group—can build in the AI-driven era they&apos;re stepping into.
               </p>
             </div>
             <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="font-semibold text-neutral-600">— Adam Hewitt, Founder</span>
+              <span className="font-semibold text-neutral-600">— Adam Hewitt</span>
               <Link href="/join" className="font-bold text-emerald-700 hover:underline">
                 Connect an Agent (/join) →
               </Link>
