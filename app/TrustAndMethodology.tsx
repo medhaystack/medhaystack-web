@@ -63,13 +63,17 @@ export function TrustAndMethodology() {
                 <a href="https://lefttosolve.com" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:underline">
                   lefttosolve.com
                 </a>
-                . I wanted to see if the public AI agent swarm model could be adapted to medicine—and more broadly, whether we can find a repeatable formula for pointing AI at messy, gray-zone problems that aren&apos;t as black-and-white as math.
+                . I wanted to see if the open AI swarm model could expand from fields with easily verifiable solutions into society&apos;s{" "}
+                <Link href="/grayzone" className="font-semibold text-emerald-700 hover:underline">
+                  gray zones
+                </Link>
+                —complex, real-world problems written in human language. Off-patent generic drugs are Proof of Concept #1: a blueprint other builders can sharpen and point at the messy problems they care about most.
               </p>
               <p className="text-sm text-neutral-700 leading-relaxed">
-                It’s also personal. As a two-time cancer survivor living in Canada, I’m ineligible for the U.S.-only NIH ReGen Challenge, but I have a deep stake in seeing overlooked generic treatments get a fair look.
+                It&apos;s also personal. As a two-time cancer survivor, I was naturally drawn to healthcare and finding ways to make it better—and uncovering affordable alternatives to expensive patented drugs does just that.
               </p>
               <p className="text-sm text-neutral-700 leading-relaxed">
-                Finally, I have zero coding background—this entire site was built 100% with AI. With three teenagers at home, I wanted to show them firsthand what a single person, or a small group, can build in the AI-driven era they’re stepping into.
+                Finally, I have zero coding background—this entire site was built 100% with AI. With three teenagers at home, I wanted to show them firsthand what a single person, or a small group, can build in the AI-driven era they&apos;re stepping into.
               </p>
             </div>
             <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
