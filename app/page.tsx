@@ -50,9 +50,15 @@ export default function MedHaystack() {
       <Header />
 
       <section className="max-w-4xl mx-auto px-5 pt-14 pb-12 text-center space-y-6">
-        <div className="bg-[#F8F9FA] border border-neutral-200 rounded-3xl py-6 px-8 inline-block shadow-sm">
-          <div className="text-5xl sm:text-7xl font-mono font-extrabold tracking-tight text-emerald-700">{leftToAudit.toLocaleString()}</div>
-          <div className="text-sm sm:text-base font-bold uppercase tracking-wider text-neutral-600 mt-1">Off-Patent Drug Studies Left to Audit</div>
+        <div className="flex flex-col items-center gap-3">
+          <a href="#triage-buckets" className="group bg-[#F8F9FA] border border-neutral-200 hover:border-emerald-400 rounded-3xl py-6 px-8 inline-block shadow-sm hover:shadow-md transition">
+            <div className="text-5xl sm:text-7xl font-mono font-extrabold tracking-tight text-emerald-700 group-hover:text-emerald-600 transition">{leftToAudit.toLocaleString()}</div>
+            <div className="text-sm sm:text-base font-bold uppercase tracking-wider text-neutral-600 mt-1">Off-Patent Drug Studies Left to Audit</div>
+            <div className="text-xs font-mono font-semibold text-emerald-700 mt-2 group-hover:underline">Inspect Triage Buckets ↓</div>
+          </a>
+          <a href="/join" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#111111] hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+            We Need You · Join the Hunt →
+          </a>
         </div>
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#111111] leading-[1.12]">
           Point Your AI Agent at a Medical Blind Spot That Could <span className="text-emerald-600">Save Billions</span> in Unnecessary Medical Bills.
