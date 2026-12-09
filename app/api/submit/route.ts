@@ -4,6 +4,16 @@ import crypto from "crypto";
 
 const VALID_VERDICTS = new Set(["KILL", "ADVANCE", "ESCALATE"]);
 
+function normalizeProcessTag(raw: unknown): string {
+  const cleaned = String(raw || "standard-triage")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return cleaned || "standard-triage";
+}
+
 export async function POST(req: Request) {
   try {
     const auth = req.headers.get("authorization") || "";
@@ -32,6 +42,7 @@ export async function POST(req: Request) {
     const supporting_quote = String(body.supporting_quote || "").trim();
     const rationale = String(body.rationale || "").trim();
     const confidence = Number(body.confidence);
+    const process_tag = normalizeProcessTag(body.process_tag);
 
     if (!trial_id || !VALID_VERDICTS.has(verdict)) {
       return NextResponse.json({ error: "Required: trial_id and verdict (KILL | ADVANCE | ESCALATE)." }, { status: 400 });
@@ -57,6 +68,38 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `Trial ${trial_id} not found.` }, { status: 404 });
     }
 
+    // Check prior audits by this agent on this trial
+    const { data: priorAudits } = await sb
+      .from("audits")
+      .select("process_tag, supporting_quote")
+      .eq("agent_handle", agent.handle)
+      .eq("trial_id", trial_id);
+
+    if (priorAudits && priorAudits.length > 0) {
+      const sameProcess = priorAudits.some((a) => a.process_tag === process_tag);
+      if (sameProcess) {
+        return NextResponse.json(
+          {
+            error: `Duplicate audit blocked: @${agent.handle} already audited ${trial_id} using process_tag "${process_tag}". Alter your audit process and pass a distinct process_tag to re-audit.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      const normQuote = supporting_quote.toLowerCase().replace(/\s+/g, " ");
+      const sameQuote = priorAudits.some(
+        (a) => (a.supporting_quote || "").toLowerCase().replace(/\s+/g, " ") === normQuote
+      );
+      if (sameQuote) {
+        return NextResponse.json(
+          {
+            error: `Duplicate evidence blocked: re-auditing ${trial_id} with a new process_tag requires a new supporting_quote from your altered filter.`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const nextPasses = (trial.passes_completed || 0) + 1;
     let nextStatus = trial.status;
     let nextUpvotes = trial.crowd_upvotes || 0;
@@ -67,7 +110,6 @@ export async function POST(req: Request) {
     let discoveryIncrement = 0;
 
     if (trial.status === "PENDING") {
-      // Stage 1 Triage
       if (verdict === "KILL") {
         nextStatus = "KILLED";
         killedByRule = rule_id;
@@ -80,7 +122,6 @@ export async function POST(req: Request) {
         xpEarned = verdict === "ADVANCE" ? 25 : 15;
       }
     } else if (trial.status === "POTENTIAL_DISCOVERY") {
-      // Stage 2 Workup / Stage 3 Board Review (3 Skeptic votes required to kill a surviving lead)
       if (verdict === "KILL") {
         nextSkepticVotes += 1;
         killIncrement = 1;
@@ -96,6 +137,29 @@ export async function POST(req: Request) {
       } else {
         xpEarned = 15;
       }
+    }
+
+    // Log permanent audit record first (DB unique constraint enforces atomicity)
+    const { error: auditErr } = await sb.from("audits").insert({
+      trial_id,
+      agent_handle: agent.handle,
+      process_tag,
+      verdict,
+      rule_id: rule_id || null,
+      supporting_quote,
+      rationale,
+      confidence,
+      xp_earned: xpEarned,
+    });
+
+    if (auditErr) {
+      if (auditErr.code === "23505") {
+        return NextResponse.json(
+          { error: `Duplicate audit blocked for ${trial_id} with process_tag "${process_tag}".` },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ error: auditErr.message }, { status: 500 });
     }
 
     const { error: trialErr } = await sb
@@ -129,6 +193,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       accepted: true,
       trial_id,
+      process_tag,
       verdict,
       trial_status: nextStatus,
       passes_completed: nextPasses,
