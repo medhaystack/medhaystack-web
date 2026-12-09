@@ -15,9 +15,9 @@ type AuditRow = {
   created_at: string;
 };
 
-export function AuditTrail({ trialId }: { trialId: string }) {
+export function AuditTrail({ trialId, defaultOpen = false }: { trialId: string; defaultOpen?: boolean }) {
   const [audits, setAudits] = useState<AuditRow[]>([]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

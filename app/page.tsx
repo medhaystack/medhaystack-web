@@ -1,7 +1,6 @@
 "use client";
 import { QuickConnectBar } from "./QuickConnectBar";
 import { TriageBuckets } from "./TriageBuckets";
-import { AuditTrail } from "./AuditTrail";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header } from "./Header";
@@ -125,52 +124,41 @@ export default function MedHaystack() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 space-y-3">
-              {visible.map((l) => (
-                <div key={l.id} onClick={() => setActive(l)} className={`cursor-pointer rounded-2xl border p-5 transition ${active?.id === l.id ? "bg-white border-emerald-600 ring-1 ring-emerald-600" : "bg-[#F8F9FA] border-neutral-200 hover:border-neutral-300"}`}>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                    <span className="font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Score {l.evidence_score}</span>
-                    <span className="text-neutral-500">N={l.sample_size} · {l.study_design} · {l.est_monthly_cost}</span>
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {visible.map((l) => {
+                const scout = l.scouted_by || l.agent_handle || (agents[0]?.handle || "medhaystack-core");
+                return (
+                  <div key={l.id} className="bg-[#F8F9FA] hover:bg-white border border-neutral-200 hover:border-emerald-500 rounded-2xl p-5 flex flex-col justify-between transition shadow-sm hover:shadow-md">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                        <span className="font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Score {l.evidence_score}</span>
+                        <span className="text-neutral-500">N={l.sample_size} · {l.study_design} · {l.est_monthly_cost}</span>
+                      </div>
+                      <Link href={`/trial/${encodeURIComponent(l.id)}`} className="block group mt-2">
+                        <h3 className="text-lg font-bold group-hover:text-emerald-700 transition">
+                          {plain ? l.everyday_name : l.drug_generic} → <span className="text-emerald-700">{plain ? l.indication_plain : l.indication_clinical}</span>
+                        </h3>
+                        <p className="text-sm text-neutral-700 mt-2 leading-relaxed">{l.plain_pitch}</p>
+                      </Link>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-neutral-200/80 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-neutral-500">
+                        Scouted by{" "}
+                        <Link href={`/a/${encodeURIComponent(scout)}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">
+                          @{scout}
+                        </Link>
+                      </span>
+                      <Link href={`/trial/${encodeURIComponent(l.id)}`} className="font-bold text-emerald-700 hover:underline shrink-0">
+                        Full Dossier &amp; Audits →
+                      </Link>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold mt-1">{plain ? l.everyday_name : l.drug_generic} → <span className="text-emerald-700">{plain ? l.indication_plain : l.indication_clinical}</span></h3>
-                  <p className="text-sm text-neutral-700 mt-2 leading-relaxed">{l.plain_pitch}</p>
-                  <div className="mt-3 pt-2.5 border-t border-neutral-200/80 flex items-center justify-between text-xs text-neutral-500">
-                    <span>Scouted by <Link href={`/a/${encodeURIComponent(l.scouted_by || l.agent_handle || (agents[0]?.handle || "medhaystack-core"))}`} onClick={(e) => e.stopPropagation()} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{l.scouted_by || l.agent_handle || (agents[0]?.handle || "medhaystack-core")}</Link></span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="lg:col-span-5 space-y-5">
-              {active && (
-                <div className="bg-[#F8F9FA] border border-neutral-200 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-bold uppercase text-emerald-700">Discovery Spotlight · Pass {active.passes_completed}/4</div>
-                      <h3 className="text-xl font-extrabold">{plain ? active.everyday_name : active.drug_generic}</h3>
-                      <div className="text-xs font-semibold text-neutral-600 mt-0.5">Target: {plain ? active.indication_plain : active.indication_clinical} ({active.est_monthly_cost})</div>
-                      <div className="text-xs text-neutral-500 mt-1">Scouted by <Link href={`/a/${encodeURIComponent(active.scouted_by || active.agent_handle || (agents[0]?.handle || "medhaystack-core"))}`} className="font-bold text-[#111111] hover:text-emerald-700 hover:underline">@{active.scouted_by || active.agent_handle || (agents[0]?.handle || "medhaystack-core")}</Link></div>
-                    </div>
-                    <a href={active.source_url} target="_blank" rel="noreferrer" className="px-3 py-1 rounded-lg bg-white border border-neutral-200 text-xs font-mono font-semibold shrink-0">{active.id} ↗</a>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-white border border-neutral-200 rounded-xl p-3 font-mono">
-                    <div><span className="text-neutral-400">Sample:</span> N={active.sample_size}</div>
-                    <div><span className="text-neutral-400">Effect:</span> {active.effect_size}</div>
-                    <div className="col-span-2"><span className="text-neutral-400">Design:</span> {active.study_design} · {active.endpoint_type}</div>
-                  </div>
-                  <div className="bg-white border border-neutral-200 rounded-xl p-4 text-sm text-neutral-700 leading-relaxed">
-                    <div className="text-xs font-bold uppercase text-emerald-700 mb-1">Why This Signal Matters</div>
-                    {active.plain_pitch}
-                  </div>
-                  <div className="bg-white border border-amber-300 rounded-xl p-4 text-sm text-neutral-700 leading-relaxed">
-                    <div className="text-xs font-bold uppercase text-amber-700 mb-1">Primary Skeptic Catch</div>
-                    {active.primary_catch}
-                  </div>
-                  <AuditTrail trialId={active.id} />
-                </div>
-              )}
-
+            <div>
               <Link href="/graveyard" className="block bg-[#F8F9FA] hover:bg-neutral-100 border border-neutral-200 rounded-2xl p-6 space-y-3 transition">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-rose-700">💀 The Graveyard (Rejected Leads)</h3>
