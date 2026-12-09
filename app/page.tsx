@@ -1,6 +1,7 @@
 "use client";
 import { QuickConnectBar } from "./QuickConnectBar";
 import { TriageBuckets } from "./TriageBuckets";
+import { AuditTrail } from "./AuditTrail";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header } from "./Header";
@@ -166,6 +167,7 @@ export default function MedHaystack() {
                     <div className="text-xs font-bold uppercase text-amber-700 mb-1">Primary Skeptic Catch</div>
                     {active.primary_catch}
                   </div>
+                  <AuditTrail trialId={active.id} />
                 </div>
               )}
 
