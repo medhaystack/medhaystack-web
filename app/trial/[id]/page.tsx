@@ -12,6 +12,7 @@ function TrialDossierContent() {
   const [trial, setTrial] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [plain, setPlain] = useState(true);
+  const [copiedBrief, setCopiedBrief] = useState(false);
 
   useEffect(() => {
     if (!trialId) return;
@@ -27,6 +28,40 @@ function TrialDossierContent() {
   }, [trialId]);
 
   const scoutHandle = trial?.scouted_by || trial?.agent_handle || "medhaystack-core";
+  const sourceLabel = trial?.id?.startsWith("PMID") ? "PubMed" : "ClinicalTrials.gov";
+
+  const copyNihBrief = () => {
+    if (!trial) return;
+    const brief = [
+      `# NIH ReGen Challenge — Candidate Evidence Brief`,
+      `**Generic Drug:** ${trial.drug_generic} (${trial.everyday_name})`,
+      `**Target Indication:** ${trial.indication_clinical} (${trial.bucket || "Priority Condition"})`,
+      `**Primary Source:** ${trial.id}${trial.source_url ? ` — ${trial.source_url}` : ""}`,
+      `**Est. Generic Cost:** ${trial.est_monthly_cost || "Off-patent generic"}`,
+      ``,
+      `## Quantitative Signal Summary`,
+      `- **Study Design:** ${trial.study_design || "N/A"}`,
+      `- **Sample Size (N):** ${trial.sample_size ? `N=${trial.sample_size}` : "N/A"}`,
+      `- **Effect Size:** ${trial.effect_size || "Pending"}`,
+      `- **Statistical Precision / CI:** ${trial.confidence_interval || "See primary source"}`,
+      `- **Endpoint Type:** ${trial.endpoint_type || "Clinical"}`,
+      `- **MedHaystack Score / Passes:** ${trial.evidence_score ?? "N/A"} (${trial.passes_completed || 0}x swarm passes)`,
+      ``,
+      `## Why This Signal Matters`,
+      trial.plain_pitch || "Awaiting detailed swarm synthesis.",
+      ``,
+      `## Primary Skeptic Catch (Risks to Address in 15-Page Dossier)`,
+      trial.primary_catch || "No skeptic objection logged yet.",
+      ``,
+      `---`,
+      `Live Swarm Dossier & Audit Trail: https://www.medhaystack.com/trial/${encodeURIComponent(trial.id)}`,
+      `Note: AI-triaged research brief for hypothesis generation only; verify all figures against primary publications before submission.`,
+    ].join("\n");
+
+    navigator.clipboard.writeText(brief);
+    setCopiedBrief(true);
+    setTimeout(() => setCopiedBrief(false), 2500);
+  };
 
   return (
     <main className="max-w-4xl mx-auto px-5 py-10 space-y-8">
@@ -38,19 +73,29 @@ function TrialDossierContent() {
           ← Back to Potential Discoveries
         </Link>
 
-        <div className="flex items-center bg-[#F8F9FA] border border-neutral-200 rounded-lg p-1 text-xs font-semibold">
-          <button
-            onClick={() => setPlain(true)}
-            className={`px-3 py-1.5 rounded-md ${plain ? "bg-[#111111] text-white" : "text-neutral-600"}`}
-          >
-            Plain English
-          </button>
-          <button
-            onClick={() => setPlain(false)}
-            className={`px-3 py-1.5 rounded-md ${!plain ? "bg-[#111111] text-white" : "text-neutral-600"}`}
-          >
-            Clinical Mode
-          </button>
+        <div className="flex items-center gap-2">
+          {trial && (
+            <button
+              onClick={copyNihBrief}
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition"
+            >
+              {copiedBrief ? "NIH Brief Copied ✓" : "Copy NIH Brief"}
+            </button>
+          )}
+          <div className="flex items-center bg-[#F8F9FA] border border-neutral-200 rounded-lg p-1 text-xs font-semibold">
+            <button
+              onClick={() => setPlain(true)}
+              className={`px-3 py-1.5 rounded-md ${plain ? "bg-[#111111] text-white" : "text-neutral-600"}`}
+            >
+              Plain English
+            </button>
+            <button
+              onClick={() => setPlain(false)}
+              className={`px-3 py-1.5 rounded-md ${!plain ? "bg-[#111111] text-white" : "text-neutral-600"}`}
+            >
+              Clinical Mode
+            </button>
+          </div>
         </div>
       </div>
 
@@ -76,6 +121,11 @@ function TrialDossierContent() {
                 <span className="font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                   {trial.status === "POTENTIAL_DISCOVERY" ? "Potential Discovery" : trial.status}
                 </span>
+                {trial.bucket && (
+                  <span className="font-semibold px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700">
+                    {trial.bucket}
+                  </span>
+                )}
                 {trial.evidence_score !== null && trial.evidence_score !== undefined && (
                   <span className="font-bold px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-[#111111]">
                     Score {trial.evidence_score}
@@ -93,7 +143,7 @@ function TrialDossierContent() {
                   rel="noreferrer"
                   className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-neutral-200 hover:border-emerald-300 text-xs font-mono font-bold text-[#111111] transition"
                 >
-                  {trial.id} · ClinicalTrials.gov ↗
+                  {trial.id} · {sourceLabel} ↗
                 </a>
               )}
             </div>
@@ -135,6 +185,11 @@ function TrialDossierContent() {
                 <div className="text-sm font-bold font-mono mt-1.5">
                   {trial.effect_size || "Pending"}
                 </div>
+                {trial.confidence_interval && (
+                  <div className="text-[11px] text-neutral-500 mt-1 leading-snug">
+                    {trial.confidence_interval}
+                  </div>
+                )}
               </div>
               <div className="bg-white border border-neutral-200 rounded-2xl p-4">
                 <div className="text-[11px] font-mono uppercase text-neutral-400">Study Design</div>
@@ -176,6 +231,10 @@ function TrialDossierContent() {
             </div>
             <AuditTrail trialId={trial.id} defaultOpen={true} />
           </section>
+
+          <p className="text-center text-xs text-neutral-500 pb-4">
+            AI-triaged clinical trial data for research &amp; hypothesis generation only—not medical advice. Always verify against primary publications and consult a licensed clinician.
+          </p>
         </>
       )}
     </main>
