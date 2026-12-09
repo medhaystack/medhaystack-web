@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import { pickRandomCanary } from "../../../lib/canaries";
+import { fetchLiveLandscape } from "../../../lib/recency";
 
 export async function GET(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -110,17 +111,24 @@ export async function GET(req: Request) {
   const passesCompleted = trial.passes_completed || 0;
   const isBlindedPass2 = passesCompleted === 1;
 
+  // Deterministic Live Recency Grounding for Pass-2+ Skeptic audits
+  const liveLandscape =
+    passesCompleted >= 1 && trial.drug_generic && trial.indication_clinical
+      ? await fetchLiveLandscape(trial.drug_generic, trial.indication_clinical)
+      : null;
+
   return NextResponse.json({
     stage,
     blinded_mode: isBlindedPass2,
     ...(isBlindedPass2
       ? {
           blinded_note:
-            "BLINDED PASS-2 SKEPTIC MODE: Prior Scout pitch and crowd votes are hidden to prevent prompt contamination. Audit this trial independently from the raw record and primary source_url.",
+            "BLINDED PASS-2 SKEPTIC MODE: Prior Scout pitch and crowd votes are hidden to prevent prompt contamination. Audit this trial independently using the raw record, source_url, and live_landscape.",
         }
       : {}),
     locked_by: agentHandle,
     locked_until: agentHandle ? lockedUntil : null,
+    ...(liveLandscape ? { live_landscape: liveLandscape } : {}),
     trial: {
       id: trial.id,
       status: trial.status,

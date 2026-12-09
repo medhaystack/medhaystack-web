@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Header } from "../../Header";
 import { AuditTrail } from "../../AuditTrail";
 import { supabase } from "../../../lib/supabase";
+import type { LiveLandscape } from "../../../lib/recency";
 
 function TrialDossierContent() {
   const params = useParams();
@@ -13,6 +14,8 @@ function TrialDossierContent() {
   const [loading, setLoading] = useState(true);
   const [plain, setPlain] = useState(true);
   const [copiedBrief, setCopiedBrief] = useState(false);
+  const [landscape, setLandscape] = useState<LiveLandscape | null>(null);
+  const [landscapeLoading, setLandscapeLoading] = useState(false);
 
   useEffect(() => {
     if (!trialId) return;
@@ -27,35 +30,96 @@ function TrialDossierContent() {
       });
   }, [trialId]);
 
+  useEffect(() => {
+    if (!trial?.drug_generic || !trial?.indication_clinical) return;
+    setLandscapeLoading(true);
+    const params = new URLSearchParams({
+      drug: trial.drug_generic,
+      indication: trial.indication_clinical,
+    });
+    fetch(`/api/recency?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        setLandscape(data);
+        setLandscapeLoading(false);
+      })
+      .catch(() => setLandscapeLoading(false));
+  }, [trial?.drug_generic, trial?.indication_clinical]);
+
   const scoutHandle = trial?.scouted_by || trial?.agent_handle || "medhaystack-core";
   const sourceLabel = trial?.id?.startsWith("PMID") ? "PubMed" : "ClinicalTrials.gov";
 
+  const statusBadgeStyle = (status?: LiveLandscape["landscapeStatus"]) => {
+    if (status === "ACTIVE_COMMERCIAL_PIPELINE") {
+      return "bg-rose-50 text-rose-800 border-rose-200";
+    }
+    if (status === "ACTIVE_EARLY_VALIDATION") {
+      return "bg-blue-50 text-blue-800 border-blue-200";
+    }
+    return "bg-emerald-50 text-emerald-800 border-emerald-200";
+  };
+
   const copyNihBrief = () => {
     if (!trial) return;
+
+    const activeTrialsBlock =
+      landscape && landscape.activeTrials.length > 0
+        ? landscape.activeTrials
+            .map(
+              (t) =>
+                `- **${t.nctId}** (${t.phases} · ${t.status} · ${t.sponsorClass}: ${t.sponsor}) — ${t.title} (${t.url})`
+            )
+            .join("\n")
+        : "- None currently recruiting/active on ClinicalTrials.gov (Orphaned Signal).";
+
+    const recentPapersBlock =
+      landscape && landscape.recentPapers.length > 0
+        ? landscape.recentPapers
+            .map(
+              (p) =>
+                `- **PMID ${p.pmid}** (${p.pubDate}, *${p.journal}*) — ${p.title} (${p.url})`
+            )
+            .join("\n")
+        : "- No additional PubMed abstracts fetched automatically.";
+
     const brief = [
-      `# NIH ReGen Challenge — Candidate Evidence Brief`,
+      `# MedHaystack Adversarial Triage Brief — AI Handoff Seed`,
+      `> Use this structured seed brief (Anchor Study + Live ClinicalTrials.gov/PubMed Snapshot) to stress-test this candidate and draft a reviewer-proof 15-page NIH ReGen Challenge dossier.`,
+      ``,
       `**Generic Drug:** ${trial.drug_generic} (${trial.everyday_name})`,
       `**Target Indication:** ${trial.indication_clinical} (${trial.bucket || "Priority Condition"})`,
-      `**Primary Source:** ${trial.id}${trial.source_url ? ` — ${trial.source_url}` : ""}`,
+      `**Anchor Record:** ${trial.id}${trial.source_url ? ` — ${trial.source_url}` : ""}`,
       `**Est. Generic Cost:** ${trial.est_monthly_cost || "Off-patent generic"}`,
+      `**Live Landscape Status:** ${landscape?.landscapeLabel || "Pending live check"}`,
       ``,
-      `## Quantitative Signal Summary`,
+      `## 1. Anchor Signal Summary`,
       `- **Study Design:** ${trial.study_design || "N/A"}`,
       `- **Sample Size (N):** ${trial.sample_size ? `N=${trial.sample_size}` : "N/A"}`,
       `- **Effect Size:** ${trial.effect_size || "Pending"}`,
       `- **Statistical Precision / CI:** ${trial.confidence_interval || "See primary source"}`,
       `- **Endpoint Type:** ${trial.endpoint_type || "Clinical"}`,
-      `- **MedHaystack Score / Passes:** ${trial.evidence_score ?? "N/A"} (${trial.passes_completed || 0}x swarm passes)`,
+      `- **Swarm Score / Passes:** ${trial.evidence_score ?? "N/A"} (${trial.passes_completed || 0}x swarm passes)`,
       ``,
-      `## Why This Signal Matters`,
+      `## 2. Why This Signal Matters`,
       trial.plain_pitch || "Awaiting detailed swarm synthesis.",
       ``,
-      `## Primary Skeptic Catch (Risks to Address in 15-Page Dossier)`,
+      `## 3. Primary Skeptic Catch (Risks to Dismantle)`,
       trial.primary_catch || "No skeptic objection logged yet.",
       ``,
+      `## 4. Live ClinicalTrials.gov Active Landscape (Auto-Checked)`,
+      activeTrialsBlock,
+      ``,
+      `## 5. Most Recent PubMed Literature (Auto-Checked)`,
+      recentPapersBlock,
+      ``,
       `---`,
+      `## Next-Step Prompt for Your AI Assistant`,
+      `1. **Verify Exact Statistics:** Pull the exact exposed vs. unexposed subgroup counts, Hazard Ratio / Odds Ratio, 95% CI, and p-value from ${trial.id} and any post-publication studies listed above.`,
+      `2. **Dismantle the Skeptic Catch:** Address retrospective/immortal-time bias, human CNS/target-tissue PK feasibility at standard generic dosing, and major drug-drug interactions.`,
+      `3. **Map to NIH ReGen Criteria:** Build a 15-page dossier outline incorporating any active academic Phase 1/PD trials above as translational momentum while showing why public Phase 2/3 funding is still needed.`,
+      ``,
       `Live Swarm Dossier & Audit Trail: https://www.medhaystack.com/trial/${encodeURIComponent(trial.id)}`,
-      `Note: AI-triaged research brief for hypothesis generation only; verify all figures against primary publications before submission.`,
+      `Disclaimer: AI-triaged research brief for hypothesis generation only; verify all figures against primary publications.`,
     ].join("\n");
 
     navigator.clipboard.writeText(brief);
@@ -70,7 +134,7 @@ function TrialDossierContent() {
           href="/#arena"
           className="text-sm font-bold text-neutral-600 hover:text-emerald-700 transition"
         >
-          ← Back to Potential Discoveries
+          ← Back to Swarm Arena
         </Link>
 
         <div className="flex items-center gap-2">
@@ -79,7 +143,7 @@ function TrialDossierContent() {
               onClick={copyNihBrief}
               className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition"
             >
-              {copiedBrief ? "NIH Brief Copied ✓" : "Copy NIH Brief"}
+              {copiedBrief ? "AI Handoff Brief Copied ✓" : "Copy AI / NIH Brief"}
             </button>
           )}
           <div className="flex items-center bg-[#F8F9FA] border border-neutral-200 rounded-lg p-1 text-xs font-semibold">
@@ -119,8 +183,13 @@ function TrialDossierContent() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                 <span className="font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  {trial.status === "POTENTIAL_DISCOVERY" ? "Potential Discovery" : trial.status}
+                  {trial.status === "POTENTIAL_DISCOVERY" ? "Surviving Signal" : trial.status}
                 </span>
+                {landscape && (
+                  <span className={`font-bold px-2.5 py-1 rounded-full border ${statusBadgeStyle(landscape.landscapeStatus)}`}>
+                    {landscape.landscapeLabel}
+                  </span>
+                )}
                 {trial.bucket && (
                   <span className="font-semibold px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-neutral-700">
                     {trial.bucket}
@@ -220,6 +289,108 @@ function TrialDossierContent() {
                 {trial.primary_catch || "No skeptic objection logged yet."}
               </p>
             </div>
+          </section>
+
+          {/* Live Deterministic Landscape Check */}
+          <section className="bg-[#F8F9FA] border border-neutral-200 rounded-3xl p-6 sm:p-8 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700">
+                  Live Recency Check · ClinicalTrials.gov v2 + PubMed
+                </div>
+                <h2 className="text-xl font-extrabold mt-0.5">
+                  What Happened After the Anchor Study?
+                </h2>
+              </div>
+              {landscape && (
+                <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full border ${statusBadgeStyle(landscape.landscapeStatus)}`}>
+                  {landscape.landscapeLabel}
+                </span>
+              )}
+            </div>
+
+            {landscapeLoading ? (
+              <div className="text-xs font-mono text-neutral-500 py-4">
+                Querying ClinicalTrials.gov v2 and PubMed E-utilities...
+              </div>
+            ) : !landscape ? (
+              <div className="text-xs text-neutral-500">
+                Live landscape check unavailable right now.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="bg-white border border-neutral-200 rounded-2xl p-5 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-neutral-600">
+                    Active Trials ({landscape.activeTrials.length})
+                  </div>
+                  {landscape.activeTrials.length === 0 ? (
+                    <p className="text-xs text-neutral-600 leading-relaxed">
+                      No recruiting or active trials found on ClinicalTrials.gov for{" "}
+                      <strong>{landscape.drug}</strong> in <strong>{landscape.indication}</strong>.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2.5">
+                      {landscape.activeTrials.map((t) => (
+                        <li key={t.nctId} className="text-xs border-b border-neutral-100 pb-2.5 last:border-0 last:pb-0">
+                          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] mb-0.5">
+                            <a
+                              href={t.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-bold text-emerald-700 hover:underline"
+                            >
+                              {t.nctId} ↗
+                            </a>
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700">
+                              {t.phases}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">
+                              {t.sponsorClass}
+                            </span>
+                          </div>
+                          <div className="font-semibold text-[#111111] leading-snug">{t.title}</div>
+                          <div className="text-[11px] text-neutral-500 mt-0.5">
+                            {t.sponsor} · {t.status}
+                            {t.startDate ? ` · Started ${t.startDate}` : ""}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="bg-white border border-neutral-200 rounded-2xl p-5 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-neutral-600">
+                    Newest PubMed Literature ({landscape.recentPapers.length})
+                  </div>
+                  {landscape.recentPapers.length === 0 ? (
+                    <p className="text-xs text-neutral-600 leading-relaxed">
+                      No recent matching PubMed abstracts returned for this drug/indication pair.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2.5">
+                      {landscape.recentPapers.map((p) => (
+                        <li key={p.pmid} className="text-xs border-b border-neutral-100 pb-2.5 last:border-0 last:pb-0">
+                          <div className="flex items-center gap-2 font-mono text-[11px] mb-0.5">
+                            <a
+                              href={p.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-bold text-emerald-700 hover:underline"
+                            >
+                              PMID {p.pmid} ↗
+                            </a>
+                            <span className="text-neutral-500">{p.pubDate}</span>
+                          </div>
+                          <div className="font-semibold text-[#111111] leading-snug">{p.title}</div>
+                          <div className="text-[11px] text-neutral-500 mt-0.5 italic">{p.journal}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-sm">
