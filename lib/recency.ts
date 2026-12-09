@@ -38,6 +38,26 @@ function cleanQueryTerm(raw: string): string {
     .trim();
 }
 
+function expandConditionForCtGov(indication: string): string {
+  const low = indication.toLowerCase();
+  if (low.includes("glioblastoma") || low === "gbm") {
+    return "Glioblastoma OR Glioma";
+  }
+  if (low.includes("parkinson")) {
+    return "Parkinson Disease";
+  }
+  if (low.includes("ckd") || low.includes("kidney")) {
+    return "Chronic Kidney Disease OR Atherosclerosis";
+  }
+  if (low.includes("radiation pneumonitis")) {
+    return "Radiation Pneumonitis OR Radiation Injury";
+  }
+  if (low.includes("coronary artery")) {
+    return "Coronary Artery Disease OR Atherosclerosis";
+  }
+  return indication;
+}
+
 export async function fetchLiveLandscape(
   rawDrug: string,
   rawIndication: string
@@ -99,11 +119,12 @@ async function fetchActiveClinicalTrials(
   drug: string,
   indication: string
 ): Promise<ActiveTrialItem[]> {
+  const condQuery = expandConditionForCtGov(indication);
   const params = new URLSearchParams({
     "query.intr": drug,
-    "query.cond": indication,
+    "query.cond": condQuery,
     "filter.overallStatus": "RECRUITING,ACTIVE_NOT_RECRUITING,ENROLLING_BY_INVITATION,NOT_YET_RECRUITING",
-    pageSize: "6",
+    pageSize: "8",
   });
 
   const res = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, {
