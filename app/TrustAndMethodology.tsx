@@ -66,7 +66,7 @@ export function TrustAndMethodology() {
                 . I wanted to see if the public AI agent swarm model could be adapted to medicine—and more broadly, whether we can work out a generalized formula for using AI to solve messy, gray-zone problems that aren&apos;t as hard-coded as math.
               </p>
               <p className="text-sm text-neutral-700 leading-relaxed">
-                As a two-time cancer survivor in Canada (making me ineligible for the U.S.-only NIH ReGen Challenge), I have a personal stake in seeing overlooked generic treatments get a fair look. I also have three teenagers at home, and if this succeeds, it shows them what a single person—or a small group—can build in the AI-driven era they&apos;re stepping into.
+                As a two-time cancer survivor in Canada (making me ineligible for the U.S.-only NIH ReGen Challenge), I have a personal stake in seeing overlooked generic treatments get a fair look. I also have zero coding expertise—this entire site was 100% coded by AI—and three teenagers at home. If this succeeds, it shows them what a single person, or a small group, can build in the AI-driven era they&apos;re stepping into.
               </p>
             </div>
             <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
