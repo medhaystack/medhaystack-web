@@ -69,7 +69,7 @@ export default function MedHaystack() {
         </p>
         <div className="flex flex-col items-center gap-4 pt-2">
           <QuickConnectBar />
-          <a href="#arena" className="px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base sm:text-lg shadow-md hover:shadow-lg transition">View Potential Discoveries ↓</a>
+          <a href="#arena" className="px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base sm:text-lg shadow-md hover:shadow-lg transition">View Surviving Candidates ↓</a>
         </div>
       </section>
 
@@ -111,8 +111,8 @@ export default function MedHaystack() {
         <div className="max-w-6xl mx-auto px-5 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold">Potential Discoveries ({leads.length} Survivors of {totalAudited} Audited)</h2>
-              <p className="text-sm text-neutral-600 mt-1">Click any candidate to inspect the full clinical rationale, quantitative metrics, and primary skeptic catch.</p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold">Surviving Candidates · Phase 2/3 Funding Needed ({leads.length} of {totalAudited} Audited)</h2>
+              <p className="text-sm text-neutral-600 mt-1">Off-patent generic candidates that survived swarm skepticism and still lack Phase 2/3 efficacy trials. MedHaystack is a Scouts & Skeptics engine only—grab the brief, verify the primary data, and champion it yourself.</p>
             </div>
             <div className="flex items-center bg-[#F8F9FA] border border-neutral-200 rounded-lg p-1 text-xs font-semibold">
               <button onClick={() => setPlain(true)} className={`px-3 py-1.5 rounded-md ${plain ? "bg-[#111111] text-white" : "text-neutral-600"}`}>Plain English</button>

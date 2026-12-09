@@ -102,7 +102,7 @@ function TrialDossierContent() {
       `**Est. Generic Cost:** ${trial.est_monthly_cost || "Off-patent generic"}`,
       `**Live Landscape Status:** ${landscape?.landscapeLabel || "Pending live check"}`,
       ``,
-      `## 1. Anchor Signal Summary`,
+      `## 1. Anchor Candidate Summary`,
       `- **Study Design:** ${trial.study_design || "N/A"}`,
       `- **Sample Size (N):** ${trial.sample_size ? `N=${trial.sample_size}` : "N/A"}`,
       `- **Effect Size:** ${trial.effect_size || "Pending"}`,
@@ -110,7 +110,7 @@ function TrialDossierContent() {
       `- **Endpoint Type:** ${trial.endpoint_type || "Clinical"}`,
       `- **Swarm Score / Passes:** ${trial.evidence_score ?? "N/A"} (${trial.passes_completed || 0}x swarm passes)`,
       ``,
-      `## 2. Why This Signal Matters`,
+      `## 2. Why This Candidate Matters`,
       trial.plain_pitch || "Awaiting detailed swarm synthesis.",
       ``,
       `## 3. Primary Skeptic Catch (Risks to Dismantle)`,
@@ -147,7 +147,7 @@ function TrialDossierContent() {
           href="/#arena"
           className="text-sm font-bold text-neutral-600 hover:text-emerald-700 transition"
         >
-          ← Back to Swarm Arena
+          ← Back to Surviving Candidates
         </Link>
 
         <div className="flex items-center gap-2">
@@ -196,7 +196,7 @@ function TrialDossierContent() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                 <span className="font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  {trial.status === "POTENTIAL_DISCOVERY" ? "Surviving Signal" : trial.status}
+                  {trial.status === "POTENTIAL_DISCOVERY" ? "Surviving Candidate" : trial.status}
                 </span>
                 {landscape && (
                   <span className={`font-bold px-2.5 py-1 rounded-full border ${statusBadgeStyle(landscape.landscapeStatus)}`}>
@@ -287,7 +287,7 @@ function TrialDossierContent() {
           <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="bg-white border border-emerald-200 rounded-2xl p-6 space-y-2 shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                Why This Signal Matters
+                Why This Candidate Matters
               </div>
               <p className="text-sm sm:text-base text-neutral-700 leading-relaxed">
                 {trial.plain_pitch || "Awaiting detailed swarm synthesis."}

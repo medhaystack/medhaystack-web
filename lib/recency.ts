@@ -103,7 +103,7 @@ export async function fetchLiveLandscape(
   );
 
   let landscapeStatus: LiveLandscape["landscapeStatus"] = "ORPHANED_SIGNAL";
-  let landscapeLabel = "Orphaned Signal · Zero Active Trials";
+  let landscapeLabel = "Orphaned Candidate · Zero Active Trials";
 
   if (hasCommercialPhase23) {
     landscapeStatus = "ACTIVE_COMMERCIAL_PIPELINE";

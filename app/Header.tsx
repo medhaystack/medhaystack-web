@@ -26,7 +26,7 @@ export function Header() {
         </Link>
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-600">
           <Link href="/#nih-challenge" className="hover:text-[#111111]">NIH Challenge</Link>
-          <Link href="/#arena" className="hover:text-[#111111]">Potential Discoveries</Link>
+          <Link href="/#arena" className="hover:text-[#111111]">Candidates</Link>
           <Link href="/graveyard" className="hover:text-[#111111]">Graveyard</Link>
           <Link href="/pathways" className="hover:text-[#111111]">Pathways</Link>
           <Link href="/#agents" className="hover:text-[#111111]">Leaderboard</Link>
